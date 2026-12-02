@@ -1,35 +1,16 @@
 <template>
-  <q-dialog
-    :model-value="modelValue"
-    persistent
-    @update:model-value="v => emit('update:modelValue', v)"
-    @hide="stopScan"
-  >
+  <q-dialog :model-value="modelValue" persistent @update:model-value="v => emit('update:modelValue', v)"
+    @hide="stopScan">
     <q-card class="link-scan-card">
       <q-card-section class="text-subtitle1">添加第三方链接</q-card-section>
 
       <q-card-section class="q-pt-none">
         <!-- 输入框右侧「扫一扫」：打开摄像头识别二维码并填入链接 -->
         <div class="row no-wrap items-start">
-          <q-input
-            v-model="url"
-            class="col"
-            outlined
-            dense
-            autofocus
-            placeholder="粘贴 http/https 链接"
-            @keyup.enter="submit"
-          />
-          <q-btn
-            class="q-ml-sm scan-btn"
-            outline
-            dense
-            no-caps
-            color="primary"
-            icon="qr_code_scanner"
-            :label="scanning ? '停止' : '扫一扫'"
-            @click="toggleScan"
-          />
+          <q-input v-model="url" class="col" outlined dense autofocus placeholder="粘贴 http/https 链接"
+            @keyup.enter="submit" />
+          <q-btn class="q-ml-sm scan-btn" outline dense no-caps color="primary" icon="qr_code_scanner"
+            :label="scanning ? '停止' : '扫一扫'" @click="toggleScan" />
         </div>
 
         <!-- 取景框：扫描中才显示 -->
@@ -46,12 +27,7 @@
 
       <q-card-actions align="right">
         <q-btn flat label="取消" @click="close" />
-        <q-btn
-          color="primary"
-          label="添加"
-          :disable="!url.trim()"
-          @click="submit"
-        />
+        <q-btn color="primary" label="添加" :disable="!url.trim()" @click="submit" />
       </q-card-actions>
     </q-card>
   </q-dialog>
