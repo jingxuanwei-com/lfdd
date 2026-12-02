@@ -38,6 +38,12 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | '//(index)'
       | '//admin'
+      | '//admin/access'
+      | '//admin/ai'
+      | '//admin/goods'
+      | '//admin/menus'
+      | '//admin/printers'
+      | '//admin/users'
       | '//cart'
       | '//order'
     >,
@@ -51,6 +57,53 @@ declare module 'vue-router/auto-routes' {
     '//admin': RouteRecordInfo<
       '//admin',
       '/admin',
+      Record<never, never>,
+      Record<never, never>,
+      | '//admin/access'
+      | '//admin/ai'
+      | '//admin/goods'
+      | '//admin/menus'
+      | '//admin/printers'
+      | '//admin/users'
+    >,
+    '//admin/access': RouteRecordInfo<
+      '//admin/access',
+      '/admin/access',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//admin/ai': RouteRecordInfo<
+      '//admin/ai',
+      '/admin/ai',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//admin/goods': RouteRecordInfo<
+      '//admin/goods',
+      '/admin/goods',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//admin/menus': RouteRecordInfo<
+      '//admin/menus',
+      '/admin/menus',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//admin/printers': RouteRecordInfo<
+      '//admin/printers',
+      '/admin/printers',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//admin/users': RouteRecordInfo<
+      '//admin/users',
+      '/admin/users',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -101,6 +154,12 @@ declare module 'vue-router/auto-routes' {
         | '/'
         | '//(index)'
         | '//admin'
+        | '//admin/access'
+        | '//admin/ai'
+        | '//admin/goods'
+        | '//admin/menus'
+        | '//admin/printers'
+        | '//admin/users'
         | '//cart'
         | '//order'
       views:
@@ -119,6 +178,60 @@ declare module 'vue-router/auto-routes' {
     'src/pages/index/admin.vue': {
       routes:
         | '//admin'
+        | '//admin/access'
+        | '//admin/ai'
+        | '//admin/goods'
+        | '//admin/menus'
+        | '//admin/printers'
+        | '//admin/users'
+      views:
+        | 'default'
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin/access.vue': {
+      routes:
+        | '//admin/access'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin/ai.vue': {
+      routes:
+        | '//admin/ai'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin/goods.vue': {
+      routes:
+        | '//admin/goods'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin/menus.vue': {
+      routes:
+        | '//admin/menus'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin/printers.vue': {
+      routes:
+        | '//admin/printers'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin/users.vue': {
+      routes:
+        | '//admin/users'
       views:
         | never
       pathParamNames:

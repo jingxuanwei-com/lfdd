@@ -91,7 +91,7 @@ function open(o: Order) {
 // 没有已添加设备时跳设备管理页
 function goManagePrinter() {
   show.value = false;
-  void router.push("/admin");
+  void router.push("/admin/printers");
 }
 
 function toReceipt(o: Order): ReceiptOrder {

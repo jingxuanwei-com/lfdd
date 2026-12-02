@@ -1,11 +1,11 @@
 <template>
   <q-page class="q-pa-md admin-page">
-    <!-- ================= 未登录：登录（注册已关闭，初始账号见服务端启动日志） ================= -->
+    <!-- ================= 未登录：只显示登录，登录后自动进入对应管理页 ================= -->
     <div v-if="!token" class="login-center">
       <admin-login />
     </div>
 
-    <!-- ================= 已登录：管理界面 ================= -->
+    <!-- ================= 已登录：管理壳（标题 + 路由页签 + 子页面） ================= -->
     <div v-else class="admin-wrap">
       <div class="row items-center q-mb-sm">
         <div class="text-h6">管理</div>
@@ -21,7 +21,6 @@
       </div>
 
       <q-tabs
-        v-model="tab"
         dense
         class="text-grey-7"
         active-color="primary"
@@ -29,47 +28,49 @@
         align="justify"
         narrow-indicator
       >
-        <q-tab
+        <q-route-tab
           v-if="isAdmin"
-          name="goods"
+          to="/admin/goods"
           label="商品管理"
           icon="inventory_2"
         />
-        <q-tab v-if="isAdmin" name="menus" label="分类管理" icon="category" />
-        <q-tab name="print" label="设备管理" icon="print" />
-        <q-tab v-if="isAdmin" name="users" label="用户管理" icon="people" />
-        <q-tab v-if="isAdmin" name="ai" label="AI 设置" icon="smart_toy" />
-        <q-tab v-if="isAdmin" name="access" label="访问管理" icon="vpn_key" />
+        <q-route-tab
+          v-if="isAdmin"
+          to="/admin/menus"
+          label="分类管理"
+          icon="category"
+        />
+        <q-route-tab to="/admin/printers" label="设备管理" icon="print" />
+        <q-route-tab
+          v-if="isAdmin"
+          to="/admin/users"
+          label="用户管理"
+          icon="people"
+        />
+        <q-route-tab
+          v-if="isAdmin"
+          to="/admin/ai"
+          label="AI 设置"
+          icon="smart_toy"
+        />
+        <q-route-tab
+          v-if="isAdmin"
+          to="/admin/access"
+          label="访问管理"
+          icon="vpn_key"
+        />
       </q-tabs>
       <q-separator />
 
-      <q-tab-panels v-model="tab" animated class="bg-transparent">
-        <q-tab-panel name="goods" class="q-pa-none q-pt-sm">
-          <admin-goods-panel />
-        </q-tab-panel>
-        <q-tab-panel name="menus" class="q-pa-none q-pt-sm">
-          <admin-menus-panel />
-        </q-tab-panel>
-        <q-tab-panel name="print" class="q-pa-none q-pt-sm">
-          <admin-printers-panel />
-        </q-tab-panel>
-        <q-tab-panel name="users" class="q-pa-none q-pt-sm">
-          <admin-users-panel />
-        </q-tab-panel>
-        <q-tab-panel name="ai" class="q-pa-none q-pt-sm">
-          <admin-ai-panel class="panel-mid" />
-        </q-tab-panel>
-        <q-tab-panel name="access" class="q-pa-none q-pt-sm">
-          <admin-access-panel class="panel-wide" />
-        </q-tab-panel>
-      </q-tab-panels>
+      <router-view />
     </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { watch } from "vue";
 import { useQuasar } from "quasar";
+import { useRoute, useRouter } from "vue-router";
 import { authToken, markLoggedOut, setAuthToken } from "@/utils/guest";
 import {
   api,
@@ -77,18 +78,22 @@ import {
   useAdminShared
 } from "@/components/admin/adminShared";
 import AdminLogin from "@/components/admin/AdminLogin.vue";
-import AdminGoodsPanel from "@/components/admin/AdminGoodsPanel.vue";
-import AdminMenusPanel from "@/components/admin/AdminMenusPanel.vue";
-import AdminPrintersPanel from "@/components/admin/AdminPrintersPanel.vue";
-import AdminUsersPanel from "@/components/admin/AdminUsersPanel.vue";
-import AdminAiPanel from "@/components/admin/AdminAiPanel.vue";
-import AdminAccessPanel from "@/components/admin/AdminAccessPanel.vue";
+
+// 仅管理员可进入的管理页；其余用户只能进设备管理
+const ADMIN_ONLY = [
+  "/admin/goods",
+  "/admin/menus",
+  "/admin/users",
+  "/admin/ai",
+  "/admin/access"
+];
 
 const $q = useQuasar();
+const route = useRoute();
+const router = useRouter();
 
 // 登录 token 统一放在 utils/guest 的响应式 ref 中，自动轮换后本页即时生效
 const token = authToken;
-const tab = ref("goods");
 const { isAdmin, loadMe, loadMenus, resetAdmin } = useAdminShared();
 
 async function logout() {
@@ -100,16 +105,18 @@ async function logout() {
   setAuthToken("");
   markLoggedOut();
   resetAdmin();
-  tab.value = "goods";
+  void router.replace("/admin");
 }
 
-// 非管理员看不到商品/分类/用户/AI/访问管理页签，若正停在这些页签则落到「设备管理」
-function correctTab() {
-  if (
-    !isAdmin.value &&
-    ["goods", "menus", "users", "ai", "access"].includes(tab.value)
-  ) {
-    tab.value = "print";
+// 已登录后校正落点：停在 /admin 就进第一个可见页；普通用户访问管理员页回设备管理
+function ensureRoute() {
+  if (!token.value) return;
+  if (route.path === "/admin") {
+    void router.replace(isAdmin.value ? "/admin/goods" : "/admin/printers");
+    return;
+  }
+  if (!isAdmin.value && ADMIN_ONLY.includes(route.path)) {
+    void router.replace("/admin/printers");
   }
 }
 
@@ -120,8 +127,8 @@ watch(
     if (!v) return;
     try {
       await loadMe();
-      correctTab();
       await loadMenus();
+      ensureRoute();
     } catch (e) {
       // 401 时 token 已被清理，静默回到登录页；其他错误提示
       if (token.value) {
@@ -131,6 +138,10 @@ watch(
   },
   { immediate: true }
 );
+
+// 权限加载完成或切换页签时再校正一次（避免普通用户停留在管理员页）
+watch(isAdmin, ensureRoute);
+watch(() => route.path, ensureRoute);
 </script>
 
 <style scoped lang="scss">
@@ -138,15 +149,6 @@ watch(
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-}
-
-/* 各面板自身不带宽度，这里统一定义栏宽 */
-.panel-mid {
-  max-width: 640px;
-}
-
-.panel-wide {
-  max-width: 720px;
 }
 
 /* 登录卡片由本页负责居中 */

@@ -28,6 +28,11 @@ function isNativeApp(): boolean {
  * with the Router instance.
  */
 
+// /admin 及其子页面（/admin/goods 等）都属于管理入口，不受访问令牌限制
+function isAdminPath(path: string): boolean {
+  return path === "/admin" || path.startsWith("/admin/");
+}
+
 export default defineRouter((/* { store, ssrContext } */) => {
   const createHistory = import.meta.env.QUASAR_SERVER
     ? createMemoryHistory
@@ -53,7 +58,7 @@ export default defineRouter((/* { store, ssrContext } */) => {
   // 任意受控接口返回「访问受限」时自动跳转（不必每次路由跳转都请求校验接口）
   setAccessDeniedHandler(() => {
     const path = Router.currentRoute.value.path;
-    if (path === "/admin" || path === "/denied") return;
+    if (isAdminPath(path) || path === "/denied") return;
     void Router.push(isNativeApp() ? "/admin" : "/denied");
   });
 
@@ -62,7 +67,7 @@ export default defineRouter((/* { store, ssrContext } */) => {
   // App（Capacitor 原生）内置前端资源、不对外暴露，未授权时直接回 /admin 登录；
   // 网页端则跳转未授权提示页。
   Router.beforeEach(async to => {
-    if (to.path === "/admin" || to.path === "/denied") return true;
+    if (isAdminPath(to.path) || to.path === "/denied") return true;
 
     // hash 模式下参数在 #/ 之后；兼容写在 ? 后的形式
     const searchToken = new URLSearchParams(window.location.search).get(
