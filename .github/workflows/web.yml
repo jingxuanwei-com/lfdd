@@ -8,7 +8,7 @@ name: Web
 #      docker load -i lfdd-web.tar && docker run -d -p 8080:80 lfdd-web:latest
 # 后端地址通过 Variables 注入（构建时写死进前端产物，运行期不可改）：
 #   LFDD_API_BASE  后端地址，如 https://api.example.com（同域可留空）
-# 触发：手动运行、推送 v* 标签、main 分支上 client 目录变更。
+# 触发：手动运行、推送 v* 标签、任意分支上 client 目录变更。
 on:
   workflow_dispatch:
     inputs:
@@ -18,8 +18,6 @@ on:
   push:
     tags:
       - "v*"
-    branches:
-      - main
     paths:
       - "client/**"
       - ".github/workflows/web.yml"

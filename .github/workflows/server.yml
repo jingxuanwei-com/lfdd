@@ -6,14 +6,12 @@ name: Server
 #   2. 镜像版（job: image）→ 推送到 GHCR，同时导出 lfdd-server.tar
 #      ghcr.io/<owner>/lfdd-server:latest / :main / :vX.Y.Z / :sha-xxxx
 #      docker load -i lfdd-server.tar && docker run -d -p 9081:9081 -v lfdd-data:/app/data lfdd-server:latest
-# 触发：手动运行、推送 v* 标签、main 分支上 server 目录变更。
+# 触发：手动运行、推送 v* 标签、任意分支上 server 目录变更。
 on:
   workflow_dispatch:
   push:
     tags:
       - "v*"
-    branches:
-      - main
     paths:
       - "server/**"
       - ".github/workflows/server.yml"

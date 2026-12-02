@@ -1,6 +1,6 @@
 name: Android APK
 
-# 手动触发、推 v* 标签或 main 分支上 client 目录变更时构建安卓 APK；
+# 手动触发、推 v* 标签或任意分支上 client 目录变更时构建安卓 APK；
 # 前端资源打包进 APK，只需注入后端地址。
 # 配置位置：Settings → Secrets and variables → Actions（仓库级）
 #   Variables
@@ -19,8 +19,6 @@ on:
   push:
     tags:
       - "v*"
-    branches:
-      - main
     paths:
       - "client/**"
       - ".github/workflows/android.yml"
