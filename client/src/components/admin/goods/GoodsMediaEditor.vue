@@ -28,7 +28,7 @@
       outline
       color="primary"
       icon="link"
-      label="添加链接"
+      label="链接"
       no-caps
       class="media-link-btn"
       @click="linkDlg = true"
