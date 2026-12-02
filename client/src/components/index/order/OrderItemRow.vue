@@ -28,7 +28,15 @@
         {{ fmtPrice(item.price * item.qty) }}
       </div>
     </div>
-    <q-chip v-if="item.edited === 1" dense size="xs" flat color="deep-orange" text-color="white" class="q-ma-none">
+    <q-chip
+      v-if="item.edited === 1"
+      dense
+      size="xs"
+      flat
+      color="deep-orange"
+      text-color="white"
+      class="q-ma-none"
+    >
       修改
     </q-chip>
   </div>

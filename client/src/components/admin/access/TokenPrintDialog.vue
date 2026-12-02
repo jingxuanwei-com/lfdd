@@ -3,17 +3,14 @@
     <q-card style="width: 300px; max-width: 95vw">
       <q-card-section class="text-h6">选择小票机</q-card-section>
       <q-list separator>
-        <q-item v-for="p in receiptPrinters" :key="p.key" clickable :disable="printing" @click="printTo(p)">
-          <q-item-section avatar>
-            <q-icon name="print" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>{{ p.name || p.id }}</q-item-label>
-            <q-item-label caption>
-              {{ p.conn === "spp" ? "经典蓝牙" : "低功耗蓝牙" }} ·
-              {{ p.encoding.toUpperCase() }}
-            </q-item-label>
-          </q-item-section>
+        <q-item
+          v-for="p in receiptPrinters"
+          :key="p.key"
+          clickable
+          :disable="printing"
+          @click="printTo(p)"
+        >
+          <PrinterOption :printer="p" :show-kind="false" />
         </q-item>
       </q-list>
       <q-card-actions align="right">
@@ -34,6 +31,7 @@ import {
   webBluetoothPrintTo
 } from "@/utils/printer";
 import { printers, type SavedPrinter } from "@/utils/printerStore";
+import PrinterOption from "@/components/shared/PrinterOption.vue";
 import { describeError } from "../adminShared";
 import { useAccessTokens, type AccessTokenItem } from "./useAccessTokens";
 

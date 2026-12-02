@@ -3,26 +3,78 @@
        用 q-dialog 承载：App 内返回键由 Quasar 统一拦截关闭预览，不会直接退出 App -->
   <q-dialog v-model="viewerOpen" maximized>
     <div class="viewer-wrap">
-      <q-btn round dense flat icon="close" color="white" class="viewer-close" aria-label="关闭"
-        @click="requestCloseViewer" />
-      <div ref="viewerScroller" class="viewer-scroller" @scroll.passive="onViewerScroll"
-        @pointerdown="onViewerPointerDown" @pointermove="onViewerPointerMove" @pointerup="onViewerPointerUp"
-        @pointerleave="onViewerPointerUp">
+      <q-btn
+        round
+        dense
+        flat
+        icon="close"
+        color="white"
+        class="viewer-close"
+        aria-label="关闭"
+        @click="requestCloseViewer"
+      />
+      <div
+        ref="viewerScroller"
+        class="viewer-scroller"
+        @scroll.passive="onViewerScroll"
+        @pointerdown="onViewerPointerDown"
+        @pointermove="onViewerPointerMove"
+        @pointerup="onViewerPointerUp"
+        @pointerleave="onViewerPointerUp"
+      >
         <div v-for="m in viewerMedia" :key="mediaKey(m)" class="viewer-slide">
-          <img v-if="m.type === 'image'" :src="mediaSrc(m)" alt="" class="viewer-media" draggable="false" />
-          <video v-else-if="m.type === 'video'" :src="mediaSrc(m)" controls playsinline preload="metadata"
-            class="viewer-media" />
-          <iframe v-else :src="mediaSrc(m)" class="viewer-web" allowfullscreen />
+          <img
+            v-if="m.type === 'image'"
+            :src="mediaSrc(m)"
+            alt=""
+            class="viewer-media"
+            draggable="false"
+          />
+          <video
+            v-else-if="m.type === 'video'"
+            :src="mediaSrc(m)"
+            controls
+            playsinline
+            preload="metadata"
+            class="viewer-media"
+          />
+          <iframe
+            v-else
+            :src="mediaSrc(m)"
+            class="viewer-web"
+            allowfullscreen
+          />
         </div>
       </div>
       <template v-if="viewerMedia.length > 1">
-        <q-btn round dense flat icon="chevron_left" color="white" class="viewer-arrow viewer-arrow-left"
-          aria-label="上一张" @click="goToMedia(viewerIndex - 1)" />
-        <q-btn round dense flat icon="chevron_right" color="white" class="viewer-arrow viewer-arrow-right"
-          aria-label="下一张" @click="goToMedia(viewerIndex + 1)" />
+        <q-btn
+          round
+          dense
+          flat
+          icon="chevron_left"
+          color="white"
+          class="viewer-arrow viewer-arrow-left"
+          aria-label="上一张"
+          @click="goToMedia(viewerIndex - 1)"
+        />
+        <q-btn
+          round
+          dense
+          flat
+          icon="chevron_right"
+          color="white"
+          class="viewer-arrow viewer-arrow-right"
+          aria-label="下一张"
+          @click="goToMedia(viewerIndex + 1)"
+        />
         <div class="viewer-dots">
-          <span v-for="(m, i) in viewerMedia" :key="mediaKey(m)" class="viewer-dot"
-            :class="{ active: i === viewerIndex }" @click="goToMedia(i)" />
+          <span
+            v-for="(m, i) in viewerMedia"
+            :key="mediaKey(m)"
+            class="viewer-dot"
+            :class="{ active: i === viewerIndex }"
+            @click="goToMedia(i)"
+          />
         </div>
       </template>
     </div>

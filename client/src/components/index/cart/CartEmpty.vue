@@ -6,9 +6,3 @@
     <q-btn class="q-mt-md" color="primary" label="去点单" to="/" />
   </div>
 </template>
-
-<style scoped lang="scss">
-.empty-box {
-  flex: 1;
-}
-</style>

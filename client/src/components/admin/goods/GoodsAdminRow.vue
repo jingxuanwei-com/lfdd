@@ -1,6 +1,12 @@
 <template>
-  <q-item class="goods-row" draggable="true" @dragstart="emit('dragstart', index)" @dragover.prevent
-    @drop="emit('drop', index)" @dragend="emit('dragend')">
+  <q-item
+    class="goods-row"
+    draggable="true"
+    @dragstart="emit('dragstart', index)"
+    @dragover.prevent
+    @drop="emit('drop', index)"
+    @dragend="emit('dragend')"
+  >
     <q-item-section avatar class="goods-photo">
       <div class="goods-thumb">
         <img v-if="goods.image" :src="imgSrc(goods.image)" :alt="goods.name" />
@@ -25,11 +31,23 @@
       </div>
       <!-- 下：操作 -->
       <div class="goods-actions">
-        <q-toggle :model-value="goods.status === 1" :label="goods.status === 1 ? '上架' : '下架'" dense color="positive"
-          @update:model-value="(v: boolean) => toggleStatus(goods, v)" />
+        <q-toggle
+          :model-value="goods.status === 1"
+          :label="goods.status === 1 ? '上架' : '下架'"
+          dense
+          color="positive"
+          @update:model-value="(v: boolean) => toggleStatus(goods, v)"
+        />
         <q-space />
         <q-btn dense flat round icon="edit" @click="emit('edit', goods)" />
-        <q-btn dense flat round icon="delete" color="negative" @click="remove(goods)" />
+        <q-btn
+          dense
+          flat
+          round
+          icon="delete"
+          color="negative"
+          @click="remove(goods)"
+        />
       </div>
     </q-item-section>
   </q-item>

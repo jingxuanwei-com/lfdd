@@ -6,13 +6,55 @@
       </q-card-section>
 
       <q-card-section class="column q-gutter-sm">
-        <q-select v-model="form.menu_id" :options="menuOptions" emit-value map-options label="所属分类" outlined dense />
+        <q-select
+          v-model="form.menu_id"
+          :options="menuOptions"
+          emit-value
+          map-options
+          label="所属分类"
+          outlined
+          dense
+        />
         <q-input v-model="form.name" label="名称" outlined dense autofocus />
-        <q-input v-model="form.alias" label="别名（多个用逗号分隔，可空）" outlined dense hint="AI 点单匹配时名称与别名都会识别" />
-        <q-input v-model="form.priceYuan" label="价格（元）" type="number" step="0.01" min="0" outlined dense />
-        <q-input v-model="form.costYuan" label="进价（元）" type="number" step="0.01" min="0" outlined dense />
-        <q-input v-model="form.spec" label="规格（如：大杯 / 500g，可空）" outlined dense />
-        <q-input v-model="form.stock" label="库存" type="number" outlined dense hint="-1 = 不限库存，0 = 售罄" />
+        <q-input
+          v-model="form.alias"
+          label="别名（多个用逗号分隔，可空）"
+          outlined
+          dense
+          hint="AI 点单匹配时名称与别名都会识别"
+        />
+        <q-input
+          v-model="form.priceYuan"
+          label="价格（元）"
+          type="number"
+          step="0.01"
+          min="0"
+          outlined
+          dense
+        />
+        <q-input
+          v-model="form.costYuan"
+          label="进价（元）"
+          type="number"
+          step="0.01"
+          min="0"
+          outlined
+          dense
+        />
+        <q-input
+          v-model="form.spec"
+          label="规格（如：大杯 / 500g，可空）"
+          outlined
+          dense
+        />
+        <q-input
+          v-model="form.stock"
+          label="库存"
+          type="number"
+          outlined
+          dense
+          hint="-1 = 不限库存，0 = 售罄"
+        />
         <GoodsMediaEditor v-model="form.media" />
         <q-toggle v-model="form.statusOn" label="上架销售" color="positive" />
       </q-card-section>

@@ -11,34 +11,15 @@
 
         <!-- 已添加设备：点选即打印（编码按各设备设置） -->
         <q-list v-if="printers.length > 0" bordered separator class="q-mt-sm">
-          <q-item v-for="p in printers" :key="p.key" clickable v-ripple :disable="printing" @click="printWith(p)">
-            <q-item-section avatar>
-              <q-icon :name="p.kind === 'label'
-                  ? 'label'
-                  : p.conn === 'spp'
-                    ? 'settings_input_antenna'
-                    : 'bluetooth'
-                " :color="p.kind === 'label'
-                    ? 'deep-purple'
-                    : p.conn === 'spp'
-                      ? 'teal'
-                      : 'primary'
-                  " />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>{{ p.name }}</q-item-label>
-              <q-item-label caption>
-                {{ p.kind === "label" ? "标签打印机" : "小票机" }} ·
-                {{
-                  p.transport === "wifi"
-                    ? "WiFi"
-                    : p.conn === "spp"
-                      ? "传统蓝牙"
-                      : "低功耗"
-                }}
-                · {{ p.encoding === "utf8" ? "UTF-8" : "GBK" }}
-              </q-item-label>
-            </q-item-section>
+          <q-item
+            v-for="p in printers"
+            :key="p.key"
+            clickable
+            v-ripple
+            :disable="printing"
+            @click="printWith(p)"
+          >
+            <PrinterOption :printer="p" />
             <q-item-section side>
               <q-icon name="print" color="grey-7" />
             </q-item-section>
@@ -49,10 +30,20 @@
         <div v-else class="column items-center q-mt-md">
           <q-icon name="printer" size="48px" color="grey-4" />
           <div class="text-body2 text-grey-7 q-mt-sm">还没有添加打印机</div>
-          <q-btn class="q-mt-sm" color="primary" label="去添加设备" unelevated @click="goManagePrinter" />
+          <q-btn
+            class="q-mt-sm"
+            color="primary"
+            label="去添加设备"
+            unelevated
+            @click="goManagePrinter"
+          />
         </div>
 
-        <div v-if="printStatus" class="q-mt-sm text-caption" :class="printStatusOk ? 'text-positive' : 'text-negative'">
+        <div
+          v-if="printStatus"
+          class="q-mt-sm text-caption"
+          :class="printStatusOk ? 'text-positive' : 'text-negative'"
+        >
           {{ printStatus }}
         </div>
       </q-card-section>
@@ -78,6 +69,7 @@ import {
   type ReceiptOrder
 } from "@/utils/printer";
 import { printers, type SavedPrinter } from "@/utils/printerStore";
+import PrinterOption from "@/components/shared/PrinterOption.vue";
 import { useOrders, type Order } from "./useOrders";
 
 const router = useRouter();

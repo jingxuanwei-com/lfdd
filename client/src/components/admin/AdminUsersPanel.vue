@@ -1,17 +1,23 @@
 <template>
   <div>
-    <UsersToolbar @add="addDlg?.open()" />
+    <UsersToolbar class="q-mb-xs" @add="addDlg?.open()" />
 
     <div v-if="loading" class="text-grey-6 q-pa-md">加载中…</div>
     <div v-else-if="users.length === 0" class="text-grey-6 q-pa-md">
       没有匹配的用户。
     </div>
     <q-list v-else separator>
-      <UserRow v-for="u in users" :key="u.id" :user="u" :me-id="meId" @edit="editDlg?.open($event)"
-        @devices="devDlg?.open($event)" />
+      <UserRow
+        v-for="u in users"
+        :key="u.id"
+        :user="u"
+        :me-id="meId"
+        @edit="editDlg?.open($event)"
+        @devices="devDlg?.open($event)"
+      />
     </q-list>
 
-    <UserPager />
+    <UserPager class="q-mt-sm" />
 
     <UserAddDialog ref="addDlg" />
     <UserEditDialog ref="editDlg" />

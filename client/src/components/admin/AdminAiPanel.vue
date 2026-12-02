@@ -1,5 +1,5 @@
 <template>
-  <div class="column q-gutter-md" style="max-width: 640px">
+  <div class="column q-gutter-md">
     <AiModelCard />
     <AiPromptCard />
   </div>

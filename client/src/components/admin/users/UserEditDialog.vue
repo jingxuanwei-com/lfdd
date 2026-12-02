@@ -3,9 +3,29 @@
     <q-card style="width: 420px; max-width: 95vw">
       <q-card-section class="text-h6">编辑用户</q-card-section>
       <q-card-section class="column q-gutter-sm q-pt-none">
-        <q-input v-model="form.username" outlined dense label="用户名" autofocus />
-        <q-input v-model="form.email" outlined dense type="email" label="邮箱" hint="邮箱也可用于登录" />
-        <q-input v-model="form.password" outlined dense label="新密码" type="password" hint="留空则不修改密码；修改后该用户的其他登录会失效" />
+        <q-input
+          v-model="form.username"
+          outlined
+          dense
+          label="用户名"
+          autofocus
+        />
+        <q-input
+          v-model="form.email"
+          outlined
+          dense
+          type="email"
+          label="邮箱"
+          hint="邮箱也可用于登录"
+        />
+        <q-input
+          v-model="form.password"
+          outlined
+          dense
+          label="新密码"
+          type="password"
+          hint="留空则不修改密码；修改后该用户的其他登录会失效"
+        />
       </q-card-section>
       <q-card-actions align="right">
         <q-btn flat label="取消" v-close-popup />

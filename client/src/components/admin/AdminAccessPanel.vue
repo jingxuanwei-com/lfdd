@@ -1,7 +1,11 @@
 <template>
-  <div class="column q-gutter-md" style="max-width: 720px">
+  <div class="column q-gutter-md">
     <AccessControlCard />
-    <AccessTokenList @create="createDlg?.open()" @qr="onQr" @print="printDlg?.open($event)" />
+    <AccessTokenList
+      @create="createDlg?.open()"
+      @qr="onQr"
+      @print="printDlg?.open($event)"
+    />
     <TokenCreateDialog ref="createDlg" />
     <TokenQrDialog ref="qrDlg" />
     <TokenPrintDialog ref="printDlg" />

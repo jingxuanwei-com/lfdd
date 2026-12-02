@@ -1,15 +1,32 @@
 <template>
   <div ref="el" class="goods-sidebar">
-    <div class="sidebar-item" :class="{ active: activeMenuId === '0' }" @click="emit('select', '0')">
+    <div
+      class="sidebar-item"
+      :class="{ active: activeMenuId === '0' }"
+      @click="emit('select', '0')"
+    >
       全部
       <q-badge v-if="cartCount > 0" floating color="red" :label="cartCount" />
     </div>
-    <div v-for="m in menus" :key="m.id" class="sidebar-item" :class="{ active: activeMenuId === m.id }"
-      @click="emit('select', m.id)">
+    <div
+      v-for="m in menus"
+      :key="m.id"
+      class="sidebar-item"
+      :class="{ active: activeMenuId === m.id }"
+      @click="emit('select', m.id)"
+    >
       {{ m.name }}
-      <q-badge v-if="menuQty(m.id) > 0" floating color="red" :label="menuQty(m.id)" />
+      <q-badge
+        v-if="menuQty(m.id) > 0"
+        floating
+        color="red"
+        :label="menuQty(m.id)"
+      />
     </div>
-    <div v-if="menus.length === 0" class="text-caption text-grey-6 q-pa-sm text-center">
+    <div
+      v-if="menus.length === 0"
+      class="text-caption text-grey-6 q-pa-sm text-center"
+    >
       暂无分类
     </div>
   </div>
@@ -34,10 +51,8 @@ defineExpose({ el });
 </script>
 
 <style scoped lang="scss">
-/* 左侧分类栏 */
+/* 左侧分类栏：宽度与横向占位由页面决定，这里只管自身滚动与外观 */
 .goods-sidebar {
-  width: 88px;
-  flex-shrink: 0;
   overflow-y: auto;
   background: #f5f5f5;
   /* 顶部/右侧留空：避免第一项「全部」的悬浮角标被 overflow 裁切 */

@@ -1,5 +1,10 @@
 <template>
-  <q-banner v-if="status" dense rounded class="q-mb-sm" :class="ok ? 'bg-green-1 text-green-9' : 'bg-red-1 text-red-9'">
+  <q-banner
+    v-if="status"
+    dense
+    rounded
+    :class="ok ? 'bg-green-1 text-green-9' : 'bg-red-1 text-red-9'"
+  >
     {{ status }}
   </q-banner>
 </template>

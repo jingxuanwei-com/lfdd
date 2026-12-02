@@ -9,12 +9,3 @@
 import { cart } from "@/utils/cart";
 import CartLine from "./CartLine.vue";
 </script>
-
-<style scoped lang="scss">
-.cart-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 16px;
-}
-</style>

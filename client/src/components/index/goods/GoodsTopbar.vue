@@ -1,8 +1,15 @@
 <template>
   <!-- 吸顶：本地模糊搜索（名称/别名/规格，支持拼音与容错）+ AI 点单 -->
   <div class="goods-topbar">
-    <q-input v-model="searchText" outlined dense clearable class="search-input" placeholder="搜索：名称/别名/拼音"
-      :loading="searchLoading">
+    <q-input
+      v-model="searchText"
+      outlined
+      dense
+      clearable
+      class="search-input"
+      placeholder="搜索：名称/别名/拼音"
+      :loading="searchLoading"
+    >
       <template #prepend>
         <q-icon name="search" color="grey-7" />
       </template>
@@ -10,13 +17,26 @@
 
     <!-- AI 点单：自然语言描述 → 大模型匹配商品 → 自动加入购物车 -->
     <div class="ai-bar row items-center q-gutter-sm">
-      <q-input v-model="aiText" outlined dense class="col" placeholder="AI 添加：如「两杯柠檬水和一个冰淇淋」" :disable="aiLoading"
-        @keyup.enter="aiMatch">
+      <q-input
+        v-model="aiText"
+        outlined
+        dense
+        class="col"
+        placeholder="AI 添加：如「两杯柠檬水和一个冰淇淋」"
+        :disable="aiLoading"
+        @keyup.enter="aiMatch"
+      >
         <template #prepend>
           <q-icon name="auto_awesome" color="primary" />
         </template>
       </q-input>
-      <q-btn color="primary" label="添加" unelevated :loading="aiLoading" @click="aiMatch" />
+      <q-btn
+        color="primary"
+        label="添加"
+        unelevated
+        :loading="aiLoading"
+        @click="aiMatch"
+      />
     </div>
   </div>
 </template>
@@ -53,13 +73,8 @@ async function aiMatch() {
 </script>
 
 <style scoped lang="scss">
-/* 吸顶顶部栏：模糊搜索 + AI 点单 */
+/* 吸顶顶部栏：模糊搜索 + AI 点单；吸顶与左右铺满（负边距）由页面决定 */
 .goods-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  /* 左右抵消 .goods-main 内边距，吸顶时铺满整宽并盖住滚动内容 */
-  margin: 0 -12px;
   padding: 8px 12px 4px;
   background: #fff;
   border-bottom: 1px solid #f0f0f0;

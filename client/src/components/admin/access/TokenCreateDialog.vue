@@ -1,11 +1,20 @@
 <template>
   <q-dialog v-model="show">
     <q-card class="token-dlg" style="width: 460px; max-width: 95vw">
-      <q-card-section class="text-h6 token-dlg-head">添加访问令牌</q-card-section>
+      <q-card-section class="text-h6 token-dlg-head"
+        >添加访问令牌</q-card-section
+      >
       <q-card-section class="column q-gutter-sm q-pt-none">
         <template v-if="!newUrl">
-          <q-select v-model="expireHours" :options="ACCESS_EXPIRE_OPTIONS" label="有效期" outlined dense emit-value
-            map-options />
+          <q-select
+            v-model="expireHours"
+            :options="ACCESS_EXPIRE_OPTIONS"
+            label="有效期"
+            outlined
+            dense
+            emit-value
+            map-options
+          />
           <div class="text-caption text-grey-7">
             令牌过期后自动失效，也可随时在本页删除。
           </div>
@@ -15,17 +24,34 @@
             令牌已生成，复制下面的链接分享给对方（链接中的 access
             参数即访问凭证）：
           </div>
-          <q-input :model-value="newUrl" type="textarea" readonly outlined autogrow
-            :input-style="{ fontFamily: 'monospace', fontSize: '13px' }" />
+          <q-input
+            :model-value="newUrl"
+            type="textarea"
+            readonly
+            outlined
+            autogrow
+            :input-style="{ fontFamily: 'monospace', fontSize: '13px' }"
+          />
           <div class="row token-dlg-actions">
-            <q-btn color="primary" label="复制链接" unelevated @click="copy(newUrl)" />
+            <q-btn
+              color="primary"
+              label="复制链接"
+              unelevated
+              @click="copy(newUrl)"
+            />
             <q-btn flat label="关闭" @click="show = false" />
           </div>
         </template>
       </q-card-section>
       <q-card-actions v-if="!newUrl" align="right">
         <q-btn flat label="取消" v-close-popup />
-        <q-btn color="primary" label="生成令牌" unelevated :loading="creating" @click="submit" />
+        <q-btn
+          color="primary"
+          label="生成令牌"
+          unelevated
+          :loading="creating"
+          @click="submit"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -81,7 +107,6 @@ defineExpose({ open });
 }
 
 @media (max-width: 599px) {
-
   /* 添加令牌弹窗：小屏压缩留白，链接字号缩小，按钮整行便于点按 */
   .token-dlg .q-card__section {
     padding: 12px 14px;

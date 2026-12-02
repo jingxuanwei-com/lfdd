@@ -14,7 +14,13 @@
         }}
       </q-item-section>
     </q-item>
-    <q-item v-for="d in devices" :key="d.address" clickable v-ripple @click="emit('pick', d)">
+    <q-item
+      v-for="d in devices"
+      :key="d.address"
+      clickable
+      v-ripple
+      @click="emit('pick', d)"
+    >
       <q-item-section avatar>
         <q-icon name="settings_input_antenna" color="teal" />
       </q-item-section>

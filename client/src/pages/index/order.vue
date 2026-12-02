@@ -4,8 +4,12 @@
     <OrderSearchBar v-if="isAdmin" />
 
     <OrderEmpty v-if="orders.length === 0 && !loading" />
-    <OrderList v-else @finish="finishDlg?.open($event)" @print="printDlg?.open($event)"
-      @price="priceDlg?.open($event)" />
+    <OrderList
+      v-else
+      @finish="finishDlg?.open($event)"
+      @print="printDlg?.open($event)"
+      @price="priceDlg?.open($event)"
+    />
 
     <OrderPrintDialog ref="printDlg" />
     <OrderFinishDialog ref="finishDlg" />
@@ -45,5 +49,17 @@ function pageStyle(offset: number, height: number) {
 .order-page {
   overflow: hidden;
   background: #fff;
+}
+
+/* 子组件不带位置：列表/空态如何占位与滚动由本页决定 */
+.order-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px;
+}
+
+.empty-box {
+  flex: 1;
 }
 </style>

@@ -3,10 +3,37 @@
     <q-card style="width: 420px; max-width: 95vw">
       <q-card-section class="text-h6">添加用户</q-card-section>
       <q-card-section class="column q-gutter-sm q-pt-none">
-        <q-input v-model="form.username" outlined dense label="用户名" autofocus />
-        <q-input v-model="form.email" outlined dense label="邮箱" type="email" />
-        <q-input v-model="form.password" outlined dense label="密码" type="password" hint="至少 8 位" />
-        <q-select v-model="form.role" :options="ROLE_OPTIONS" outlined dense label="角色" emit-value map-options />
+        <q-input
+          v-model="form.username"
+          outlined
+          dense
+          label="用户名"
+          autofocus
+        />
+        <q-input
+          v-model="form.email"
+          outlined
+          dense
+          label="邮箱"
+          type="email"
+        />
+        <q-input
+          v-model="form.password"
+          outlined
+          dense
+          label="密码"
+          type="password"
+          hint="至少 8 位"
+        />
+        <q-select
+          v-model="form.role"
+          :options="ROLE_OPTIONS"
+          outlined
+          dense
+          label="角色"
+          emit-value
+          map-options
+        />
       </q-card-section>
       <q-card-actions align="right">
         <q-btn flat label="取消" v-close-popup />

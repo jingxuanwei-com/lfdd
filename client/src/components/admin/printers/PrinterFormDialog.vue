@@ -6,21 +6,68 @@
       </q-card-section>
       <q-card-section class="column q-gutter-sm">
         <!-- 设备类型：标签打印占位 -->
-        <q-select v-model="form.kind" :options="kindOptions" label="设备类型" outlined dense emit-value map-options />
+        <q-select
+          v-model="form.kind"
+          :options="kindOptions"
+          label="设备类型"
+          outlined
+          dense
+          emit-value
+          map-options
+        />
         <!-- 连接方式：WiFi 打印占位 -->
-        <q-select v-model="form.transport" :options="transportOptions" label="连接方式" outlined dense emit-value
-          map-options />
+        <q-select
+          v-model="form.transport"
+          :options="transportOptions"
+          label="连接方式"
+          outlined
+          dense
+          emit-value
+          map-options
+        />
         <!-- 蓝牙子类型（仅连接方式=蓝牙） -->
-        <q-select v-if="form.transport === 'bt'" v-model="form.conn" :options="connOptions" label="蓝牙方式" outlined dense
-          emit-value map-options />
-        <q-input v-model="form.id" :label="form.transport === 'wifi' ? '打印机地址（IP:端口）' : '蓝牙地址'
-          " outlined dense :placeholder="form.transport === 'wifi' ? '192.168.1.88:9100' : undefined
-            " :hint="form.transport === 'wifi'
+        <q-select
+          v-if="form.transport === 'bt'"
+          v-model="form.conn"
+          :options="connOptions"
+          label="蓝牙方式"
+          outlined
+          dense
+          emit-value
+          map-options
+        />
+        <q-input
+          v-model="form.id"
+          :label="
+            form.transport === 'wifi' ? '打印机地址（IP:端口）' : '蓝牙地址'
+          "
+          outlined
+          dense
+          :placeholder="
+            form.transport === 'wifi' ? '192.168.1.88:9100' : undefined
+          "
+          :hint="
+            form.transport === 'wifi'
               ? 'WiFi 打印即将支持，可先保存'
               : undefined
-            " />
-        <q-input v-model="form.name" label="设备名称" outlined dense autofocus />
-        <q-select v-model="form.encoding" :options="encOptions" label="编码格式" outlined dense emit-value map-options />
+          "
+        />
+        <q-input
+          v-model="form.name"
+          label="设备名称"
+          outlined
+          dense
+          autofocus
+        />
+        <q-select
+          v-model="form.encoding"
+          :options="encOptions"
+          label="编码格式"
+          outlined
+          dense
+          emit-value
+          map-options
+        />
         <div class="text-caption text-grey-6">
           国产热敏机一般选 GBK；打印中文乱码时切换另一种再试
         </div>

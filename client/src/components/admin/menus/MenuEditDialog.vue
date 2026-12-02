@@ -5,7 +5,14 @@
         {{ form.id ? "编辑分类" : "新建分类" }}
       </q-card-section>
       <q-card-section>
-        <q-input v-model="form.name" label="分类名称" outlined dense autofocus @keyup.enter="save" />
+        <q-input
+          v-model="form.name"
+          label="分类名称"
+          outlined
+          dense
+          autofocus
+          @keyup.enter="save"
+        />
       </q-card-section>
       <q-card-actions align="right">
         <q-btn flat label="取消" v-close-popup />

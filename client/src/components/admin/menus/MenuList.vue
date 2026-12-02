@@ -4,8 +4,17 @@
       暂无分类。
     </div>
     <q-list v-else separator>
-      <MenuRow v-for="(m, idx) in menus" :key="m.id" :menu="m" :index="idx" @edit="emit('edit', $event)"
-        @delete="removeMenu" @dragstart="onDragStart" @drop="onDrop" @dragend="dragIdx = null" />
+      <MenuRow
+        v-for="(m, idx) in menus"
+        :key="m.id"
+        :menu="m"
+        :index="idx"
+        @edit="emit('edit', $event)"
+        @delete="removeMenu"
+        @dragstart="onDragStart"
+        @drop="onDrop"
+        @dragend="dragIdx = null"
+      />
     </q-list>
   </div>
 </template>

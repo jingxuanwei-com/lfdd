@@ -10,7 +10,13 @@
             : "没有已结束的订单"
       }}
     </div>
-    <q-btn v-if="statusTab === '0'" class="q-mt-md" color="primary" label="去点单" to="/" />
+    <q-btn
+      v-if="statusTab === '0'"
+      class="q-mt-md"
+      color="primary"
+      label="去点单"
+      to="/"
+    />
   </div>
 </template>
 
@@ -19,9 +25,3 @@ import { useOrders } from "./useOrders";
 
 const { searchActive, statusTab } = useOrders();
 </script>
-
-<style scoped lang="scss">
-.empty-box {
-  flex: 1;
-}
-</style>

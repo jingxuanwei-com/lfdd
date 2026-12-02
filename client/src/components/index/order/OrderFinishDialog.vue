@@ -17,14 +17,31 @@
           </span>
         </div>
 
-        <q-input v-model="paid" type="number" inputmode="decimal" dense outlined class="q-mt-md" label="实付金额（元）"
-          prefix="￥" :placeholder="fmtPrice(order?.total ?? 0)" />
-        <div class="text-caption text-grey-6 q-mt-xs">留空或与合计相同，按商品合计结束</div>
+        <q-input
+          v-model="paid"
+          type="number"
+          inputmode="decimal"
+          dense
+          outlined
+          class="q-mt-md"
+          label="实付金额（元）"
+          prefix="￥"
+          :placeholder="fmtPrice(order?.total ?? 0)"
+        />
+        <div class="text-caption text-grey-6 q-mt-xs"
+          >留空或与合计相同，按商品合计结束</div
+        >
       </q-card-section>
 
       <q-card-actions align="right">
         <q-btn flat label="取消" v-close-popup />
-        <q-btn color="orange" label="确定结束" unelevated :loading="!!finishingId" @click="confirm" />
+        <q-btn
+          color="orange"
+          label="确定结束"
+          unelevated
+          :loading="!!finishingId"
+          @click="confirm"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

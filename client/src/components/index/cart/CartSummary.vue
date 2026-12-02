@@ -5,11 +5,20 @@
       <div class="text-caption text-grey-7" style="line-height: 1">
         共 {{ cartCount }} 件
       </div>
-      <div class="text-h6 text-negative text-weight-bold" style="line-height: 1.3">
+      <div
+        class="text-h6 text-negative text-weight-bold"
+        style="line-height: 1.3"
+      >
         {{ fmtPrice(cartTotal) }}
       </div>
     </div>
-    <q-btn color="primary" label="确认" unelevated :loading="ordering" @click="checkout" />
+    <q-btn
+      color="primary"
+      label="确认"
+      unelevated
+      :loading="ordering"
+      @click="checkout"
+    />
   </div>
 </template>
 

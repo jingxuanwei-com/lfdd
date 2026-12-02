@@ -12,19 +12,73 @@
 
     <!-- 操作按钮单独一行，避免挤压订单号；游客不显示结束/打印/修改/作废 -->
     <div class="row items-center q-gutter-xs q-mt-sm order-actions">
-      <q-btn v-if="!isGuest && order.status === 0" color="orange" icon="payments" label="结束" unelevated size="sm"
-        :loading="finishingId === order.id" @click="emit('finish', order)" />
-      <q-btn color="primary" icon="shopping_cart" label="复制" unelevated size="sm" @click="copyToCart(order)" />
-      <q-btn v-if="order.status === 0" color="indigo" icon="sticky_note_2" label="备注" unelevated size="sm"
-        :loading="remarkingId === order.id" @click="promptRemark(order)" />
-      <q-btn v-if="!isGuest" color="primary" icon="print" label="打印" unelevated size="sm"
-        :loading="printingId === order.id" @click="emit('print', order)" />
-      <q-btn v-if="!isGuest && order.status === 0" color="teal" icon="price_change" label="修改" unelevated size="sm"
-        @click="emit('price', order)" />
-      <q-btn v-if="!isGuest && order.status === 0" color="negative" icon="block" label="作废" unelevated size="sm"
-        :loading="voidingId === order.id" @click="confirmVoid(order)" />
-      <q-btn v-if="order.status === 1" color="negative" icon="delete" label="删除" unelevated size="sm"
-        :loading="deletingId === order.id" @click="confirmDelete(order)" />
+      <q-btn
+        v-if="!isGuest && order.status === 0"
+        color="orange"
+        icon="payments"
+        label="结束"
+        unelevated
+        size="sm"
+        :loading="finishingId === order.id"
+        @click="emit('finish', order)"
+      />
+      <q-btn
+        color="primary"
+        icon="shopping_cart"
+        label="复制"
+        unelevated
+        size="sm"
+        @click="copyToCart(order)"
+      />
+      <q-btn
+        v-if="order.status === 0"
+        color="indigo"
+        icon="sticky_note_2"
+        label="备注"
+        unelevated
+        size="sm"
+        :loading="remarkingId === order.id"
+        @click="promptRemark(order)"
+      />
+      <q-btn
+        v-if="!isGuest"
+        color="primary"
+        icon="print"
+        label="打印"
+        unelevated
+        size="sm"
+        :loading="printingId === order.id"
+        @click="emit('print', order)"
+      />
+      <q-btn
+        v-if="!isGuest && order.status === 0"
+        color="teal"
+        icon="price_change"
+        label="修改"
+        unelevated
+        size="sm"
+        @click="emit('price', order)"
+      />
+      <q-btn
+        v-if="!isGuest && order.status === 0"
+        color="negative"
+        icon="block"
+        label="作废"
+        unelevated
+        size="sm"
+        :loading="voidingId === order.id"
+        @click="confirmVoid(order)"
+      />
+      <q-btn
+        v-if="order.status === 1"
+        color="negative"
+        icon="delete"
+        label="删除"
+        unelevated
+        size="sm"
+        :loading="deletingId === order.id"
+        @click="confirmDelete(order)"
+      />
     </div>
 
     <div class="order-items q-mt-sm">
@@ -33,11 +87,23 @@
 
     <div class="row items-center justify-end q-gutter-sm q-mt-sm">
       <span class="text-caption text-grey-7">共 {{ order.count }} 件</span>
-      <span class="text-caption text-weight-bold text-negative">合计 {{ fmtPrice(order.total) }}</span>
-      <span v-if="order.paid > 0 && order.paid !== order.total" class="text-caption text-weight-bold text-deep-orange">
+      <span class="text-caption text-weight-bold text-negative"
+        >合计 {{ fmtPrice(order.total) }}</span
+      >
+      <span
+        v-if="order.paid > 0 && order.paid !== order.total"
+        class="text-caption text-weight-bold text-deep-orange"
+      >
         实付 {{ fmtPrice(order.paid) }}
       </span>
-      <q-chip v-if="order.status === 0" color="orange" text-color="white" dense size="sm" class="q-ma-none">
+      <q-chip
+        v-if="order.status === 0"
+        color="orange"
+        text-color="white"
+        dense
+        size="sm"
+        class="q-ma-none"
+      >
         待结束
       </q-chip>
     </div>

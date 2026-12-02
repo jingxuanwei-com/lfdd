@@ -16,12 +16,21 @@
     </div>
     <div class="column items-end q-gutter-xs">
       <div class="row items-center q-gutter-sm">
-        <q-btn round dense color="primary" icon="remove" size="md" aria-label="减少" @click="changeQty(line, -1)" />
-        <q-input :model-value="line.qty" type="number" dense borderless class="qty-input" aria-label="修改数量"
-          @change="onQtyInput(line, $event)" />
-        <q-btn round dense color="primary" icon="add" size="md" aria-label="增加" @click="changeQty(line, 1)" />
-        <q-btn flat dense round color="negative" icon="delete" size="sm" aria-label="删除该商品"
-          @click="confirmRemove(line)" />
+        <QtyStepper
+          :qty="line.qty"
+          @step="changeQty(line, $event)"
+          @input="onQtyInput(line, $event)"
+        />
+        <q-btn
+          flat
+          dense
+          round
+          color="negative"
+          icon="delete"
+          size="sm"
+          aria-label="删除该商品"
+          @click="confirmRemove(line)"
+        />
       </div>
       <div class="text-caption text-grey-6">
         小计 {{ fmtPrice(line.price * line.qty) }}
@@ -40,6 +49,7 @@ import {
   setQty,
   type CartLine
 } from "@/utils/cart";
+import QtyStepper from "@/components/shared/QtyStepper.vue";
 
 defineProps<{ line: CartLine }>();
 
@@ -90,27 +100,6 @@ function confirmRemove(line: CartLine) {
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-}
-
-/* 数量输入框：直接改数字（0 = 移除），隐藏数字框 spinner */
-.qty-input {
-  width: 48px;
-
-  :deep(input) {
-    text-align: center;
-    font-size: 15px;
-    font-weight: 700;
-    padding: 0;
-    appearance: textfield;
-    -moz-appearance: textfield;
-  }
-
-  :deep(input::-webkit-outer-spin-button),
-  :deep(input::-webkit-inner-spin-button) {
-    appearance: none;
-    -webkit-appearance: none;
-    margin: 0;
   }
 }
 </style>

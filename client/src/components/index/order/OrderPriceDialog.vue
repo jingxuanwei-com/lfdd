@@ -6,8 +6,17 @@
         <span class="text-body2 text-weight-medium">批量修改</span>
         <div class="row items-center">
           <!-- 管理员：小眼睛开关进价显示 -->
-          <q-btn v-if="isAdmin" flat dense round size="sm" :icon="showCost ? 'visibility_off' : 'visibility'"
-            color="grey-7" aria-label="显示进价" @click="toggleCost" />
+          <q-btn
+            v-if="isAdmin"
+            flat
+            dense
+            round
+            size="sm"
+            :icon="showCost ? 'visibility_off' : 'visibility'"
+            color="grey-7"
+            aria-label="显示进价"
+            @click="toggleCost"
+          />
           <q-icon name="price_change" color="primary" />
         </div>
       </q-card-section>
@@ -16,11 +25,18 @@
         <div class="text-caption text-grey-7">订单 {{ order?.order_no }}</div>
 
         <div class="q-mt-sm price-rows">
-          <div v-for="r in rows" :key="r.goods_id" class="price-row row items-center">
+          <div
+            v-for="r in rows"
+            :key="r.goods_id"
+            class="price-row row items-center"
+          >
             <div class="col">
               <div class="text-caption ellipsis">{{ r.name }}</div>
               <div class="text-caption text-grey-6">
-                <span v-if="r.edited" class="text-weight-medium text-negative q-ml-xs">
+                <span
+                  v-if="r.edited"
+                  class="text-weight-medium text-negative q-ml-xs"
+                >
                   现修改 ={{ fmtPrice(r.initial) }}
                 </span>
               </div>
@@ -29,17 +45,44 @@
                 {{ fmtPrice(goodsCost[r.goods_id] ?? 0) }}
               </div>
             </div>
-            <q-input v-model="r.val" type="number" dense outlined class="price-input" :aria-label="`${r.name}新单价`" />
-            <q-btn flat dense round color="grey-7" icon="undo" size="sm" :aria-label="`重置${r.name}单价`"
-              @click="resetRow(r)" />
+            <q-input
+              v-model="r.val"
+              type="number"
+              dense
+              outlined
+              class="price-input"
+              :aria-label="`${r.name}新单价`"
+            />
+            <q-btn
+              flat
+              dense
+              round
+              color="grey-7"
+              icon="undo"
+              size="sm"
+              :aria-label="`重置${r.name}单价`"
+              @click="resetRow(r)"
+            />
           </div>
         </div>
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn flat label="全部重置" color="grey-8" icon="restart_alt" @click="resetAll" />
+        <q-btn
+          flat
+          label="全部重置"
+          color="grey-8"
+          icon="restart_alt"
+          @click="resetAll"
+        />
         <q-btn flat label="取消" v-close-popup />
-        <q-btn color="primary" label="保存" unelevated :loading="saving" @click="save" />
+        <q-btn
+          color="primary"
+          label="保存"
+          unelevated
+          :loading="saving"
+          @click="save"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

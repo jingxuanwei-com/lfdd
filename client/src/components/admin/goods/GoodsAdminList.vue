@@ -10,8 +10,16 @@
   </div>
 
   <q-list v-else separator>
-    <GoodsAdminRow v-for="(g, idx) in list" :key="g.id" :goods="g" :index="idx" @edit="emit('edit', $event)"
-      @dragstart="onDragStart" @drop="onDrop" @dragend="endDrag" />
+    <GoodsAdminRow
+      v-for="(g, idx) in list"
+      :key="g.id"
+      :goods="g"
+      :index="idx"
+      @edit="emit('edit', $event)"
+      @dragstart="onDragStart"
+      @drop="onDrop"
+      @dragend="endDrag"
+    />
   </q-list>
 </template>
 

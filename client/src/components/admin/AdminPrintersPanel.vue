@@ -2,16 +2,24 @@
   <div>
     <PrintersToolbar @add="formDlg?.openManual()" />
 
-    <PrinterStatusBanner :status="status" :ok="statusOk" />
+    <PrinterStatusBanner class="q-mb-sm" :status="status" :ok="statusOk" />
 
-    <SavedPrinterList @edit="formDlg?.openEdit($event)" />
+    <SavedPrinterList class="q-mb-sm" @edit="formDlg?.openEdit($event)" />
 
     <div class="row q-col-gutter-sm full-height">
       <div class="col-6">
-        <BleScanList :devices="bleDevices" :scanning="scanning" @pick="formDlg?.openScanned($event, 'ble')" />
+        <BleScanList
+          :devices="bleDevices"
+          :scanning="scanning"
+          @pick="formDlg?.openScanned($event, 'ble')"
+        />
       </div>
       <div class="col-6">
-        <SppScanList :devices="sppDevices" :scanning="scanning" @pick="formDlg?.openScanned($event, 'spp')" />
+        <SppScanList
+          :devices="sppDevices"
+          :scanning="scanning"
+          @pick="formDlg?.openScanned($event, 'spp')"
+        />
       </div>
     </div>
 

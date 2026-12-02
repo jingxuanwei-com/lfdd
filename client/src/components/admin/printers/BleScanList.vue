@@ -8,7 +8,13 @@
         {{ scanning ? "搜索中，等待附近设备广播…" : "未搜索到设备" }}
       </q-item-section>
     </q-item>
-    <q-item v-for="d in devices" :key="d.deviceId" clickable v-ripple @click="emit('pick', d)">
+    <q-item
+      v-for="d in devices"
+      :key="d.deviceId"
+      clickable
+      v-ripple
+      @click="emit('pick', d)"
+    >
       <q-item-section avatar>
         <q-icon name="bluetooth" color="primary" />
       </q-item-section>

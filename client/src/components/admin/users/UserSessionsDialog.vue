@@ -14,8 +14,18 @@
             <q-item-section>
               <q-item-label>
                 {{ s.device || "未知设备" }}
-                <q-badge v-if="s.current" color="orange" label="当前会话" class="q-ml-xs" />
-                <q-badge v-if="s.expired" color="grey-6" label="已过期" class="q-ml-xs" />
+                <q-badge
+                  v-if="s.current"
+                  color="orange"
+                  label="当前会话"
+                  class="q-ml-xs"
+                />
+                <q-badge
+                  v-if="s.expired"
+                  color="grey-6"
+                  label="已过期"
+                  class="q-ml-xs"
+                />
               </q-item-label>
               <q-item-label caption>
                 IP {{ s.ip || "未知" }} · 登录 {{ fmtTime(s.created_at) }} ·
@@ -24,7 +34,14 @@
               </q-item-label>
             </q-item-section>
             <q-item-section side>
-              <q-btn dense flat color="negative" label="踢下线" :disable="s.current || s.expired" @click="kick(s)" />
+              <q-btn
+                dense
+                flat
+                color="negative"
+                label="踢下线"
+                :disable="s.current || s.expired"
+                @click="kick(s)"
+              />
             </q-item-section>
           </q-item>
         </q-list>

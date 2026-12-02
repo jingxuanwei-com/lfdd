@@ -1,13 +1,26 @@
 <template>
   <!-- AI 点单：与首页输入内容同步，匹配后直接加入购物车 -->
   <div class="ai-bar row items-center q-gutter-sm q-px-md q-pb-sm">
-    <q-input v-model="aiText" outlined dense class="col" placeholder="AI 添加：如「两杯柠檬水和一个冰淇淋」" :disable="aiLoading"
-      @keyup.enter="aiMatch">
+    <q-input
+      v-model="aiText"
+      outlined
+      dense
+      class="col"
+      placeholder="AI 添加：如「两杯柠檬水和一个冰淇淋」"
+      :disable="aiLoading"
+      @keyup.enter="aiMatch"
+    >
       <template #prepend>
         <q-icon name="auto_awesome" color="primary" />
       </template>
     </q-input>
-    <q-btn color="primary" label="添加" unelevated :loading="aiLoading" @click="aiMatch" />
+    <q-btn
+      color="primary"
+      label="添加"
+      unelevated
+      :loading="aiLoading"
+      @click="aiMatch"
+    />
   </div>
 </template>
 

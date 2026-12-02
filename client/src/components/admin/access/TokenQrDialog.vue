@@ -3,7 +3,12 @@
     <q-card style="width: 360px; max-width: 95vw">
       <q-card-section class="text-h6">扫码访问</q-card-section>
       <q-card-section class="column items-center q-gutter-sm q-pt-none">
-        <q-img :src="image" ratio="1" style="width: 280px; max-width: 100%" fit="contain" />
+        <q-img
+          :src="image"
+          ratio="1"
+          style="width: 280px; max-width: 100%"
+          fit="contain"
+        />
         <div class="text-caption text-grey-7" style="word-break: break-all">
           {{ url }}
         </div>

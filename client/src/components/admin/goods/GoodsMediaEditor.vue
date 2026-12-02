@@ -1,22 +1,66 @@
 <template>
   <!-- 媒体：上传 / 拍照 / 添加链接 三个同色（主色描边）等宽按钮，同一行不折行 -->
   <div class="media-actions">
-    <q-btn dense outline color="primary" icon="upload" label="上传" no-caps class="media-link-btn" :loading="uploading"
-      @click="openPicker" />
-    <q-btn dense outline color="primary" icon="photo_camera" label="拍照" no-caps class="media-link-btn"
-      :loading="uploading" @click="capture" />
-    <q-btn dense outline color="primary" icon="link" label="添加链接" no-caps class="media-link-btn"
-      @click="linkDlg = true" />
+    <q-btn
+      dense
+      outline
+      color="primary"
+      icon="upload"
+      label="上传"
+      no-caps
+      class="media-link-btn"
+      :loading="uploading"
+      @click="openPicker"
+    />
+    <q-btn
+      dense
+      outline
+      color="primary"
+      icon="photo_camera"
+      label="拍照"
+      no-caps
+      class="media-link-btn"
+      :loading="uploading"
+      @click="capture"
+    />
+    <q-btn
+      dense
+      outline
+      color="primary"
+      icon="link"
+      label="添加链接"
+      no-caps
+      class="media-link-btn"
+      @click="linkDlg = true"
+    />
   </div>
   <div v-if="media.length" ref="gridRef" class="media-grid">
     <div v-for="(m, i) in media" :key="mediaKey(m)" class="media-item">
       <img v-if="m.type === 'image'" :src="mediaSrc(m)" alt="" />
-      <video v-else-if="m.type === 'video'" :src="mediaSrc(m)" muted playsinline preload="metadata" />
+      <video
+        v-else-if="m.type === 'video'"
+        :src="mediaSrc(m)"
+        muted
+        playsinline
+        preload="metadata"
+      />
       <div v-else class="media-web">
         <q-icon name="language" size="26px" />
       </div>
-      <q-btn round dense size="xs" color="negative" icon="close" class="media-remove" @click="media.splice(i, 1)" />
-      <div v-if="m.type === 'image' && mediaKey(m) === firstImage" class="media-tag">首页</div>
+      <q-btn
+        round
+        dense
+        size="xs"
+        color="negative"
+        icon="close"
+        class="media-remove"
+        @click="media.splice(i, 1)"
+      />
+      <div
+        v-if="m.type === 'image' && mediaKey(m) === firstImage"
+        class="media-tag"
+        >首页</div
+      >
     </div>
   </div>
   <div v-if="media.length > 1" class="text-caption text-grey-7">
@@ -30,7 +74,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import Sortable from "sortablejs";
-import LinkScanDialog from "@/components/LinkScanDialog.vue";
+import LinkScanDialog from "./LinkScanDialog.vue";
 import {
   firstMediaImage,
   mediaKey,

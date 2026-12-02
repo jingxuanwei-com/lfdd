@@ -1,17 +1,31 @@
 <template>
   <q-item class="access-token-item">
     <q-item-section>
-      <q-item-label class="ellipsis" :class="{ 'text-grey-5': store.isExpired(token) }" style="font-family: monospace">
+      <q-item-label
+        class="ellipsis"
+        :class="{ 'text-grey-5': store.isExpired(token) }"
+        style="font-family: monospace"
+      >
         {{ token.token }}
       </q-item-label>
       <q-item-label caption>
         有效期：{{ store.expireText(token) }}
-        <q-badge v-if="store.isExpired(token)" color="grey-5" class="q-ml-xs" label="已失效" />
+        <q-badge
+          v-if="store.isExpired(token)"
+          color="grey-5"
+          class="q-ml-xs"
+          label="已失效"
+        />
       </q-item-label>
     </q-item-section>
     <q-item-section side>
       <div class="row q-gutter-xs">
-        <q-btn flat dense icon="link" @click="store.copy(store.accessUrl(token.token))">
+        <q-btn
+          flat
+          dense
+          icon="link"
+          @click="store.copy(store.accessUrl(token.token))"
+        >
           <q-tooltip>复制访问链接</q-tooltip>
         </q-btn>
         <q-btn flat dense icon="qr_code" @click="emit('qr', token)">
@@ -20,7 +34,13 @@
         <q-btn flat dense icon="print" @click="emit('print', token)">
           <q-tooltip>用小票机打印二维码</q-tooltip>
         </q-btn>
-        <q-btn flat dense color="negative" icon="delete" @click="store.remove(token)">
+        <q-btn
+          flat
+          dense
+          color="negative"
+          icon="delete"
+          @click="store.remove(token)"
+        >
           <q-tooltip>删除</q-tooltip>
         </q-btn>
       </div>
@@ -42,7 +62,6 @@ const store = useAccessTokens();
 
 <style scoped lang="scss">
 @media (max-width: 599px) {
-
   /* 小屏：令牌文本换行显示，操作按钮保持在右侧 */
   .access-token-item :deep(.q-item__label.ellipsis) {
     white-space: normal;

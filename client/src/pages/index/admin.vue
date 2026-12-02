@@ -1,19 +1,40 @@
 <template>
   <q-page class="q-pa-md admin-page">
     <!-- ================= 未登录：登录（注册已关闭，初始账号见服务端启动日志） ================= -->
-    <admin-login v-if="!token" />
+    <div v-if="!token" class="login-center">
+      <admin-login />
+    </div>
 
     <!-- ================= 已登录：管理界面 ================= -->
     <div v-else class="admin-wrap">
       <div class="row items-center q-mb-sm">
         <div class="text-h6">管理</div>
         <q-space />
-        <q-btn flat dense color="negative" icon="logout" label="退出登录" @click="logout" />
+        <q-btn
+          flat
+          dense
+          color="negative"
+          icon="logout"
+          label="退出登录"
+          @click="logout"
+        />
       </div>
 
-      <q-tabs v-model="tab" dense class="text-grey-7" active-color="primary" indicator-color="primary" align="justify"
-        narrow-indicator>
-        <q-tab v-if="isAdmin" name="goods" label="商品管理" icon="inventory_2" />
+      <q-tabs
+        v-model="tab"
+        dense
+        class="text-grey-7"
+        active-color="primary"
+        indicator-color="primary"
+        align="justify"
+        narrow-indicator
+      >
+        <q-tab
+          v-if="isAdmin"
+          name="goods"
+          label="商品管理"
+          icon="inventory_2"
+        />
         <q-tab v-if="isAdmin" name="menus" label="分类管理" icon="category" />
         <q-tab name="print" label="设备管理" icon="print" />
         <q-tab v-if="isAdmin" name="users" label="用户管理" icon="people" />
@@ -36,10 +57,10 @@
           <admin-users-panel />
         </q-tab-panel>
         <q-tab-panel name="ai" class="q-pa-none q-pt-sm">
-          <admin-ai-panel />
+          <admin-ai-panel class="panel-mid" />
         </q-tab-panel>
         <q-tab-panel name="access" class="q-pa-none q-pt-sm">
-          <admin-access-panel />
+          <admin-access-panel class="panel-wide" />
         </q-tab-panel>
       </q-tab-panels>
     </div>
@@ -119,8 +140,24 @@ watch(
   margin: 0 auto;
 }
 
-@media (max-width: 599px) {
+/* 各面板自身不带宽度，这里统一定义栏宽 */
+.panel-mid {
+  max-width: 640px;
+}
 
+.panel-wide {
+  max-width: 720px;
+}
+
+/* 登录卡片由本页负责居中 */
+.login-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+@media (max-width: 599px) {
   /* 小屏：压缩页面留白 */
   .admin-page {
     padding: 12px !important;
