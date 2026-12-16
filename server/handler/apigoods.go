@@ -286,6 +286,29 @@ func (h *ApiGoodsHandler) Match(c *gin.Context) {
 	c.JSON(200, out)
 }
 
+// OrderScan 拍照录单：前端传手写货单照片（data URL），后端调视觉模型识别商品与数量，
+// 返回命中商品完整信息 + 数量，前端直接加入购物车
+// body: {"image":"data:image/jpeg;base64,..."} → {"list":[{...商品字段,"qty":2}]}
+func (h *ApiGoodsHandler) OrderScan(c *gin.Context) {
+	var req service.ScanOrderInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{
+			"message": "请求参数错误",
+		})
+		return
+	}
+
+	out, err := service.ScanOrderImage(req)
+	if err != nil {
+		c.JSON(400, gin.H{
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, out)
+}
+
 // Image 图片直出：GET /api/upload/{hash}，校验哈希文件名后按内容类型返回文件
 // 文件按内容哈希命名、内容永不改变，故可长期强缓存（图片/视频均适用）
 func (h *ApiGoodsHandler) Image(c *gin.Context) {

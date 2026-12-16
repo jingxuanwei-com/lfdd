@@ -14,6 +14,12 @@
       hint="拍照识别价目表，与当前售价对比后逐条确认改价"
       prompt-hint='要求模型只输出 JSON 对象 {"items":[{"id":"商品id","name":"名称","price":12.5}]}'
     />
+    <ai-function-card
+      func-key="order_scan"
+      title="拍照录单（手写货单）"
+      hint="点单页拍手写货单，识别商品与数量后直接加入购物车"
+      prompt-hint='要求模型只输出 JSON 数组 [{"id":"商品id","qty":数量}]'
+    />
   </div>
 </template>
 

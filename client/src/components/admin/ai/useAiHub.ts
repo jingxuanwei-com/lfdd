@@ -26,7 +26,7 @@ export interface AiFunctionSetting {
   reasoning_effort: string;
 }
 
-export type AiFunctionKey = "match" | "price_scan";
+export type AiFunctionKey = "match" | "price_scan" | "order_scan";
 
 export const AI_EFFORT_OPTIONS = [
   { label: "低（快）", value: "low" },
@@ -64,7 +64,8 @@ function createAiHub() {
   const models = ref<AiModel[]>([]);
   const functions = ref<Record<string, AiFunctionSetting>>({
     match: emptyFunction(),
-    price_scan: emptyFunction()
+    price_scan: emptyFunction(),
+    order_scan: emptyFunction()
   });
   const matchPreview = ref("");
   const saving = ref(false);
@@ -86,7 +87,8 @@ function createAiHub() {
       const fns = d.functions ?? {};
       functions.value = {
         match: { ...emptyFunction(), ...fns.match },
-        price_scan: { ...emptyFunction(), ...fns.price_scan }
+        price_scan: { ...emptyFunction(), ...fns.price_scan },
+        order_scan: { ...emptyFunction(), ...fns.order_scan }
       };
       matchPreview.value = d.match_prompt_preview ?? "";
       testResults.value = {};
@@ -140,7 +142,8 @@ function createAiHub() {
           models: models.value.map(m => ({ ...m })),
           functions: {
             match: { ...functions.value.match },
-            price_scan: { ...functions.value.price_scan }
+            price_scan: { ...functions.value.price_scan },
+            order_scan: { ...functions.value.order_scan }
           }
         }
       });

@@ -15,7 +15,7 @@
       </template>
     </q-input>
 
-    <!-- AI 点单：自然语言描述 → 大模型匹配商品 → 自动加入购物车 -->
+    <!-- AI 点单：自然语言描述 → 大模型匹配商品 → 自动加入购物车（拍照录单在购物车页） -->
     <div class="ai-bar row items-center q-gutter-sm">
       <q-input
         v-model="aiText"

@@ -26,6 +26,7 @@ func apiGoodsRouter() {
 	group.POST("/price", middleware.RoleGuard(), apiGoodsHandler.Price)
 	group.POST("/upload", middleware.RoleGuard(), apiGoodsHandler.Upload)
 	group.POST("/match", middleware.IdentityGuard(), apiGoodsHandler.Match)
+	group.POST("/order-scan", middleware.IdentityGuard(), apiGoodsHandler.OrderScan)
 
 	// 图片直出（免身份）：GET /api/upload/{hash}{ext}（goods.image 存的就是这个路径）
 	// 浏览器的 <img> 请求无法携带认证头，故不做身份拦截

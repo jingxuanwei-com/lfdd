@@ -20,8 +20,9 @@ const (
 	CfgAiHubModels    = "ai_hub_models"    // 模型列表（JSON 数组）
 	CfgAiHubFunctions = "ai_hub_functions" // 功能绑定（JSON 对象）
 
-	AiFuncMatch     = "match"      // AI 点单匹配
+	AiFuncMatch     = "match"      // AI 点单匹配（文字）
 	AiFuncPriceScan = "price_scan" // 智能改价（识图）
+	AiFuncOrderScan = "order_scan" // 拍照录单（识图手写货单）
 
 	aiDefaultEffort = "medium"
 )
@@ -50,6 +51,13 @@ const DefaultPriceScanPrompt = "你是商品价目表识别助手。照片里是
 	"（名称、别名、规格都可参考，允许模糊匹配）。" +
 	"只输出一个 JSON 对象：{\"items\":[{\"id\":\"商品id\",\"name\":\"照片中的商品名称\",\"price\":12.5}]}；" +
 	"照片里有、但商品列表里匹配不到的商品，id 输出空字符串；price 必须是数字（元）。" +
+	"不要输出任何解释、代码块标记或其他文字。"
+
+// DefaultOrderScanPrompt 拍照录单的默认系统提示词
+const DefaultOrderScanPrompt = "你是货单录入助手。照片里是手写的商品订单，通常包含商品名称与数量（没有数量按 1 计）。" +
+	"请把每一项匹配到给定商品列表中最可能的商品（名称、别名、规格都可参考，允许模糊匹配），" +
+	"识别不清的项目直接忽略。只输出一个 JSON 数组，元素格式 {\"id\":\"商品id\",\"qty\":数量}；" +
+	"id 必须来自商品列表，qty 为 1-200 的整数；没有匹配的商品时输出 []。" +
 	"不要输出任何解释、代码块标记或其他文字。"
 
 // legacyAiModel 旧版单模型配置 → AI Hub 的一个模型（未配置模型列表时兜底）
@@ -110,6 +118,14 @@ func loadAiFunctions(models []AiModel) (out map[string]AiFunctionSetting, err er
 		out[AiFuncPriceScan] = AiFunctionSetting{
 			ModelID:         visionID,
 			SystemPrompt:    DefaultPriceScanPrompt,
+			Thinking:        false,
+			ReasoningEffort: aiDefaultEffort,
+		}
+	}
+	if _, ok := out[AiFuncOrderScan]; !ok {
+		out[AiFuncOrderScan] = AiFunctionSetting{
+			ModelID:         visionID,
+			SystemPrompt:    DefaultOrderScanPrompt,
 			Thinking:        false,
 			ReasoningEffort: aiDefaultEffort,
 		}
@@ -260,7 +276,7 @@ func SaveAiHub(i SaveAiHubInput) (o SaveAiHubOutput, err error) {
 
 	funcs := map[string]AiFunctionSetting{}
 	for key, fn := range i.Functions {
-		if key != AiFuncMatch && key != AiFuncPriceScan {
+		if key != AiFuncMatch && key != AiFuncPriceScan && key != AiFuncOrderScan {
 			continue
 		}
 		if !seen[fn.ModelID] {

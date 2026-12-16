@@ -2,6 +2,7 @@
 import { computed, inject, provide, ref, type InjectionKey } from "vue";
 import { useQuasar } from "quasar";
 import { api, describeError } from "@/components/admin/adminShared";
+import { fileToJpegDataUrl } from "@/utils/imageCompress";
 
 export interface PriceItem {
   id: string;
@@ -25,24 +26,6 @@ interface ScanDialogs {
 
 const scanMaxDim = 1600;
 const scanTargetBytes = 800 * 1024;
-
-function canvasToBlob(
-  canvas: HTMLCanvasElement,
-  type: string,
-  quality: number
-): Promise<Blob | null> {
-  return new Promise(resolve => canvas.toBlob(resolve, type, quality));
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () =>
-      resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(new Error("图片读取失败"));
-    reader.readAsDataURL(blob);
-  });
-}
 
 function createPriceScan() {
   const $q = useQuasar();
@@ -70,37 +53,11 @@ function createPriceScan() {
   }
 
   // 客户端压缩：等比缩到最长边 ≤1600，JPEG 逐步降质到 ≤800KB，再转 data URL
-  async function fileToDataUrl(file: File): Promise<string> {
-    try {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const scale = Math.min(
-          1,
-          scanMaxDim / Math.max(bitmap.width, bitmap.height)
-        );
-        const w = Math.max(1, Math.round(bitmap.width * scale));
-        const h = Math.max(1, Math.round(bitmap.height * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("无法创建画布");
-        ctx.drawImage(bitmap, 0, 0, w, h);
-
-        let blob = await canvasToBlob(canvas, "image/jpeg", 0.82);
-        for (const q of [0.7, 0.6, 0.5]) {
-          if (blob && blob.size <= scanTargetBytes) break;
-          blob = await canvasToBlob(canvas, "image/jpeg", q);
-        }
-        if (!blob) throw new Error("图片压缩失败");
-        return await blobToDataUrl(blob);
-      } finally {
-        bitmap.close();
-      }
-    } catch {
-      // 浏览器解不了的格式（如 HEIC）：原样上传，由后端/模型判断
-      return await blobToDataUrl(file);
-    }
+  function fileToDataUrl(file: File): Promise<string> {
+    return fileToJpegDataUrl(file, {
+      maxDim: scanMaxDim,
+      targetBytes: scanTargetBytes
+    });
   }
 
   // 拍照 / 相册选图

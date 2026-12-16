@@ -21,12 +21,28 @@
       :loading="aiLoading"
       @click="aiMatch"
     />
+    <!-- 拍照录单：拍手写货单 → 视觉模型识别商品与数量 → 直接加入购物车 -->
+    <q-btn
+      outline
+      color="primary"
+      no-caps
+      icon="photo_camera"
+      label="拍照"
+      :loading="orderScanLoading"
+      aria-label="拍照手写货单加入购物车"
+      @click="photoOrder"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useQuasar } from "quasar";
 import { aiLoading, aiOrder, aiText } from "@/utils/aiOrder";
+import {
+  orderScanLoading,
+  pickOrderPhoto,
+  scanOrderImage
+} from "@/utils/orderScan";
 
 const $q = useQuasar();
 
@@ -40,6 +56,29 @@ async function aiMatch() {
       return;
     }
     $q.notify({ message: `已加入 ${count} 种商品`, color: "positive" });
+  } catch (e) {
+    $q.notify({
+      message: e instanceof Error ? e.message : String(e),
+      color: "negative"
+    });
+  }
+}
+
+// 拍照录单：拍手写货单 → 后端识图 → 直接加入购物车
+async function photoOrder() {
+  if (orderScanLoading.value) return;
+  const file = await pickOrderPhoto();
+  if (!file) return;
+  try {
+    const count = await scanOrderImage(file);
+    if (count === 0) {
+      $q.notify({
+        message: "货单里没有识别到商品，换个角度重拍试试",
+        color: "orange"
+      });
+      return;
+    }
+    $q.notify({ message: `已按货单加入 ${count} 种商品`, color: "positive" });
   } catch (e) {
     $q.notify({
       message: e instanceof Error ? e.message : String(e),

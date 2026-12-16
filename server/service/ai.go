@@ -76,8 +76,14 @@ func MatchGoods(i MatchGoodsInput) (o MatchGoodsOutput, err error) {
 	if err != nil {
 		return o, errors.New("大模型返回格式异常，请重试")
 	}
-	pairs := parsed.Pairs
+	o.List = buildMatchedList(parsed.Pairs, byID)
+	return o, nil
+}
 
+// buildMatchedList 模型匹配项 → 命中商品列表（丢弃不存在的 id、合并重复项、
+// 数量封顶 200 并再封顶到库存）；点单匹配与拍照录单共用。
+func buildMatchedList(pairs []matchPair, byID map[int64]model.Goods) []MatchedGoods {
+	out := make([]MatchedGoods, 0, len(pairs))
 	merged := map[int64]int{} // id → 数量（合并重复项）
 	order := []int64{}
 	for _, p := range pairs {
@@ -104,7 +110,7 @@ func MatchGoods(i MatchGoodsInput) (o MatchGoodsOutput, err error) {
 
 	for _, id := range order {
 		g := byID[id]
-		o.List = append(o.List, MatchedGoods{
+		out = append(out, MatchedGoods{
 			GoodsView: GoodsView{
 				ID: g.ID, MenuID: g.MenuID, Name: g.Name, Alias: g.Alias, Price: g.Price,
 				Spec: g.Spec, Stock: g.Stock, Image: g.Image, Sort: g.Sort, Status: g.Status,
@@ -112,7 +118,7 @@ func MatchGoods(i MatchGoodsInput) (o MatchGoodsOutput, err error) {
 			Qty: merged[id],
 		})
 	}
-	return o, nil
+	return out
 }
 
 // buildMatchGoodsList 拼接上架商品列表文本（提示词 user 消息的固定素材）。
