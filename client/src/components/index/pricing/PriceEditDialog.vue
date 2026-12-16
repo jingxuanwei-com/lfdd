@@ -45,7 +45,17 @@
         />
       </q-card-section>
 
-      <q-card-actions align="right">
+      <q-card-actions class="row items-center">
+        <!-- 高级编辑：打开与商品管理一致的完整商品编辑界面 -->
+        <q-btn
+          flat
+          no-caps
+          color="grey-8"
+          icon="tune"
+          label="高级编辑"
+          @click="advanced"
+        />
+        <q-space />
         <q-btn flat label="取消" v-close-popup />
         <q-btn
           color="primary"
@@ -66,7 +76,7 @@ import { fmtPrice } from "@/utils/cart";
 import { usePriceScan } from "./usePriceScan";
 
 const $q = useQuasar();
-const { editing, fields, closeEdit, saveEdit } = usePriceScan();
+const { editing, fields, closeEdit, saveEdit, openAdvanced } = usePriceScan();
 
 const priceYuan = ref("");
 const costYuan = ref("");
@@ -79,6 +89,12 @@ watch(editing, item => {
   costYuan.value = fmtPrice(item.cost ?? item.current_cost);
   specText.value = item.spec ?? item.current_spec;
 });
+
+// 高级编辑：交给页面打开完整商品编辑弹窗（名称/价格/库存/媒体等全部字段）
+function advanced() {
+  const item = editing.value;
+  if (item) openAdvanced(item);
+}
 
 function submit() {
   const item = editing.value;

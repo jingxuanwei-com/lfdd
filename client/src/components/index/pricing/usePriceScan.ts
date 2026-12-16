@@ -49,6 +49,8 @@ export function itemDiffs(item: PriceItem, fields: ScanFields): ScanField[] {
 
 interface ScanDialogs {
   openCreate: (name: string, priceCents?: number) => void;
+  // 打开与「商品管理 → 编辑商品」完全一致的完整编辑弹窗
+  openAdvanced: (goodsId: string) => void;
 }
 
 const scanMaxDim = 1600;
@@ -206,6 +208,32 @@ function createPriceScan() {
     }
   }
 
+  // 高级编辑：关闭快速编辑弹窗，打开与「商品管理 → 编辑商品」一致的完整界面
+  function openAdvanced(item: PriceItem) {
+    closeEdit();
+    dialogs.value?.openAdvanced(item.id);
+  }
+
+  // 完整界面保存后：按最新商品数据刷新这一行（识别值同步为当前值，显示「已一致」）
+  async function syncItem(goodsId: string) {
+    try {
+      const d = await api("/api/goods/all");
+      const list = Array.isArray(d.list) ? d.list : [];
+      const g = list.find((x: { id: string }) => String(x.id) === goodsId);
+      const item = items.value.find(i => i.id === goodsId);
+      if (!g || !item) return;
+      item.goods_name = g.name;
+      item.current_price = Number(g.price) || 0;
+      item.current_cost = Number(g.cost) || 0;
+      item.current_spec = String(g.spec ?? "");
+      item.price = item.current_price;
+      item.cost = item.current_cost;
+      item.spec = item.current_spec;
+    } catch {
+      // 静默失败：行内数据会在下次识别时刷新
+    }
+  }
+
   // ================= 未匹配项：新建商品 / 附加到已有商品 =================
   function askAttach(item: UnmatchedItem) {
     attachTarget.value = item;
@@ -268,6 +296,8 @@ function createPriceScan() {
     openEdit,
     closeEdit,
     saveEdit,
+    openAdvanced,
+    syncItem,
     askAttach,
     closeAttach,
     attachToGoods,
