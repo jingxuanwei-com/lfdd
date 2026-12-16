@@ -59,6 +59,12 @@
           label="访问管理"
           icon="vpn_key"
         />
+        <q-route-tab
+          v-if="isAdmin"
+          to="/admin/compat"
+          label="兼容设置"
+          icon="tune"
+        />
       </q-tabs>
       <q-separator />
 
@@ -85,7 +91,8 @@ const ADMIN_ONLY = [
   "/admin/menus",
   "/admin/users",
   "/admin/ai",
-  "/admin/access"
+  "/admin/access",
+  "/admin/compat"
 ];
 
 const $q = useQuasar();

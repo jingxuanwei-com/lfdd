@@ -4,3 +4,11 @@
 .q-notifications__list--bottom .q-notification {
   margin-bottom: 120px;
 }
+
+// 三键导航兼容（默认修复）：去掉 Quasar 在原生 Android 上叠加的底部安全区，
+// 避免 WebView 已让出导航栏高度时再补一段，导致底部整体被顶起。
+// 兼容模式开启（body 上没有 fix-bottom-safe-area 类）时保持旧表现。
+body.q-safe-area-padding.fix-bottom-safe-area {
+  --safe-area-inset-bottom: 0px;
+  --q-safe-area-inset-bottom: 0px;
+}

@@ -40,6 +40,7 @@ declare module 'vue-router/auto-routes' {
       | '//admin'
       | '//admin/access'
       | '//admin/ai'
+      | '//admin/compat'
       | '//admin/goods'
       | '//admin/menus'
       | '//admin/printers'
@@ -62,6 +63,7 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | '//admin/access'
       | '//admin/ai'
+      | '//admin/compat'
       | '//admin/goods'
       | '//admin/menus'
       | '//admin/printers'
@@ -77,6 +79,13 @@ declare module 'vue-router/auto-routes' {
     '//admin/ai': RouteRecordInfo<
       '//admin/ai',
       '/admin/ai',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//admin/compat': RouteRecordInfo<
+      '//admin/compat',
+      '/admin/compat',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -164,6 +173,7 @@ declare module 'vue-router/auto-routes' {
         | '//admin'
         | '//admin/access'
         | '//admin/ai'
+        | '//admin/compat'
         | '//admin/goods'
         | '//admin/menus'
         | '//admin/printers'
@@ -189,6 +199,7 @@ declare module 'vue-router/auto-routes' {
         | '//admin'
         | '//admin/access'
         | '//admin/ai'
+        | '//admin/compat'
         | '//admin/goods'
         | '//admin/menus'
         | '//admin/printers'
@@ -209,6 +220,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/index/admin/ai.vue': {
       routes:
         | '//admin/ai'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin/compat.vue': {
+      routes:
+        | '//admin/compat'
       views:
         | never
       pathParamNames:
