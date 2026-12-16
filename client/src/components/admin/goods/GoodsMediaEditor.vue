@@ -34,8 +34,27 @@
       @click="linkDlg = true"
     />
   </div>
+  <!-- 上传进度：百分比 + 实时速度（批量时显示第几张） -->
+  <div v-if="uploading" class="upload-progress">
+    <q-linear-progress
+      :value="(progress?.percent ?? 0) / 100"
+      color="primary"
+      track-color="grey-3"
+      size="6px"
+      rounded
+    />
+    <div class="text-caption text-grey-7 q-mt-xs">
+      上传中 {{ progress?.percent ?? 0 }}% · {{ formatSpeed(progress?.speed ?? 0) }}
+      <span v-if="fileTotal > 1">（{{ fileIndex }}/{{ fileTotal }}）</span>
+    </div>
+  </div>
   <div v-if="media.length" ref="gridRef" class="media-grid">
-    <div v-for="(m, i) in media" :key="mediaKey(m)" class="media-item">
+    <div
+      v-for="(m, i) in media"
+      :key="mediaKey(m)"
+      class="media-item"
+      @click="openPreview(m)"
+    >
       <img v-if="m.type === 'image'" :src="mediaSrc(m)" alt="" />
       <video
         v-else-if="m.type === 'video'"
@@ -54,7 +73,7 @@
         color="negative"
         icon="close"
         class="media-remove"
-        @click="media.splice(i, 1)"
+        @click.stop="media.splice(i, 1)"
       />
       <div
         v-if="m.type === 'image' && mediaKey(m) === firstImage"
@@ -64,17 +83,19 @@
     </div>
   </div>
   <div v-if="media.length > 1" class="text-caption text-grey-7">
-    按住图片拖动可调整顺序，第一张图片作为首页展示。
+    按住图片拖动可调整顺序，第一张图片作为首页展示；点缩略图可预览。
   </div>
 
   <!-- 第三方链接：手动粘贴或扫一扫二维码 -->
   <link-scan-dialog v-model="linkDlg" @ok="addUrl" />
+  <goods-media-preview-dialog ref="previewDlg" />
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import Sortable from "sortablejs";
 import LinkScanDialog from "./LinkScanDialog.vue";
+import GoodsMediaPreviewDialog from "./GoodsMediaPreviewDialog.vue";
 import {
   firstMediaImage,
   mediaKey,
@@ -82,13 +103,33 @@ import {
   type GoodsMedia
 } from "./goodsAdminTypes";
 import { useGoodsMedia } from "./useGoodsMedia";
+import { formatSpeed } from "@/utils/xhrUpload";
 
 const media = defineModel<GoodsMedia[]>({ required: true });
 
-const { uploading, openPicker, capture, addUrl } = useGoodsMedia(media);
+const {
+  uploading,
+  progress,
+  fileIndex,
+  fileTotal,
+  openPicker,
+  capture,
+  addUrl
+} = useGoodsMedia(media);
 
 const linkDlg = ref(false);
+const previewDlg = ref<InstanceType<typeof GoodsMediaPreviewDialog> | null>(
+  null
+);
 const firstImage = computed(() => firstMediaImage(media.value));
+
+// 拖拽排序中会触发 click，这里标记一下避免误开预览
+let draggedRecently = false;
+
+function openPreview(m: GoodsMedia) {
+  if (draggedRecently) return;
+  previewDlg.value?.open(m);
+}
 
 // 商品媒体拖拽排序：拖动后同步媒体顺序（第一张图片即首页图）；
 // SortableJS 同时支持鼠标与触屏
@@ -111,9 +152,16 @@ async function setupSortable() {
     // 删除按钮不参与拖动
     filter: ".media-remove",
     preventOnFilter: false,
+    onStart: () => {
+      draggedRecently = true;
+    },
     onEnd: e => {
       const from = e.oldIndex;
       const to = e.newIndex;
+      // 稍后再放开点击，避免拖拽结束的那次 click 打开预览
+      window.setTimeout(() => {
+        draggedRecently = false;
+      }, 120);
       if (from == null || to == null || from === to) return;
       const [moved] = media.value.splice(from, 1);
       if (moved) media.value.splice(to, 0, moved);
@@ -176,6 +224,11 @@ defineExpose({ destroySortable });
   min-width: 0;
   height: 40px;
   border-radius: 4px;
+}
+
+/* 上传进度条：紧贴按钮下方 */
+.upload-progress {
+  margin-top: 8px;
 }
 
 /* 窄屏：缩小间距，三个按钮保持一行 */

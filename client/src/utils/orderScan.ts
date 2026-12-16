@@ -2,9 +2,12 @@
 import { ref } from "vue";
 import { changeQty } from "./cart";
 import { fileToJpegDataUrl } from "./imageCompress";
+import { postJsonWithProgress, type UploadProgress } from "./xhrUpload";
 import type { AiMatchedGoods } from "./aiOrder";
 
 export const orderScanLoading = ref(false);
+// 货单照片上传进度（上传完后仍在等 AI 识别，percent=100）
+export const orderScanProgress = ref<UploadProgress | null>(null);
 
 // 唤起相机拍照（桌面端无相机时退化为选择文件），返回选中的文件
 export function pickOrderPhoto(): Promise<File | null> {
@@ -31,18 +34,21 @@ export function pickOrderPhoto(): Promise<File | null> {
 export async function scanOrderImage(file: File): Promise<number> {
   if (orderScanLoading.value) return 0;
   orderScanLoading.value = true;
+  orderScanProgress.value = { percent: 0, speed: 0, loaded: 0, total: 0 };
   try {
     const image = await fileToJpegDataUrl(file);
-    const res = await fetch("/api/goods/order-scan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || `识别失败（${res.status}）`);
+    const data = await postJsonWithProgress(
+      "/api/goods/order-scan",
+      { image },
+      {
+        onProgress: p => {
+          orderScanProgress.value = p;
+        }
+      }
+    );
 
     const list: (AiMatchedGoods & { qty: number })[] = Array.isArray(data.list)
-      ? data.list
+      ? (data.list as (AiMatchedGoods & { qty: number })[])
       : [];
     // 按返回的数量逐个加入（changeQty 内部会按库存封顶）
     for (const item of list) {
@@ -54,5 +60,6 @@ export async function scanOrderImage(file: File): Promise<number> {
     return list.length;
   } finally {
     orderScanLoading.value = false;
+    orderScanProgress.value = null;
   }
 }

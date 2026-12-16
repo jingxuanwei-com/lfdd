@@ -2,6 +2,7 @@
 import { ref, type Ref } from "vue";
 import { useQuasar } from "quasar";
 import { getToken, markLoggedOut, setAuthToken } from "@/utils/guest";
+import { uploadFormWithProgress, type UploadProgress } from "@/utils/xhrUpload";
 import { describeError } from "../adminShared";
 import type { GoodsMedia } from "./goodsAdminTypes";
 
@@ -63,6 +64,11 @@ async function compressImageFile(file: File): Promise<Blob> {
 export function useGoodsMedia(media: Ref<GoodsMedia[]>) {
   const $q = useQuasar();
   const uploading = ref(false);
+  // 当前文件的上传进度（百分比 + 速度），没有上传时为 null
+  const progress = ref<UploadProgress | null>(null);
+  // 批量上传进度：第几张 / 共几张
+  const fileIndex = ref(0);
+  const fileTotal = ref(0);
 
   // 批量上传：图片先客户端压缩，视频原样；逐张传到后端，按返回哈希追加进媒体列表
   async function upload(files: unknown) {
@@ -71,8 +77,11 @@ export function useGoodsMedia(media: Ref<GoodsMedia[]>) {
     ).filter((f): f is File => f instanceof File);
     if (targets.length === 0) return;
     uploading.value = true;
+    fileTotal.value = targets.length;
     try {
-      for (const f of targets) {
+      for (const [i, f] of targets.entries()) {
+        fileIndex.value = i + 1;
+        progress.value = { percent: 0, speed: 0, loaded: 0, total: 0 };
         // 图片先压缩到几百 KB；压缩失败（HEIC 等）退回原文件，交给后端报错
         let blob: Blob = f;
         if (!isVideoFile(f)) {
@@ -84,23 +93,21 @@ export function useGoodsMedia(media: Ref<GoodsMedia[]>) {
         }
         const fd = new FormData();
         fd.append("file", blob, f.name);
-        const res = await fetch("/api/goods/upload", {
-          method: "POST",
-          ...(getToken()
-            ? { headers: { Authorization: `Bearer ${getToken()}` } }
-            : {}),
-          body: fd
+        const data = await uploadFormWithProgress("/api/goods/upload", fd, {
+          token: getToken(),
+          onProgress: p => {
+            progress.value = p;
+          }
+        }).catch(e => {
+          if ((e as Error & { status?: number }).status === 401) {
+            setAuthToken("");
+            markLoggedOut();
+            throw new Error("登录已过期，请重新登录");
+          }
+          throw e;
         });
-        if (res.status === 401) {
-          setAuthToken("");
-          markLoggedOut();
-          throw new Error("登录已过期，请重新登录");
-        }
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok)
-          throw new Error(data.message || `上传失败（${res.status}）`);
         media.value.push({
-          hash: data.hash,
+          hash: typeof data.hash === "string" ? data.hash : "",
           type: isVideoFile(f) ? "video" : "image"
         });
       }
@@ -108,6 +115,9 @@ export function useGoodsMedia(media: Ref<GoodsMedia[]>) {
       $q.notify({ message: describeError(e), color: "negative" });
     } finally {
       uploading.value = false;
+      progress.value = null;
+      fileIndex.value = 0;
+      fileTotal.value = 0;
     }
   }
 
@@ -163,5 +173,5 @@ export function useGoodsMedia(media: Ref<GoodsMedia[]>) {
     media.value.push({ url: u, type });
   }
 
-  return { uploading, openPicker, capture, addUrl };
+  return { uploading, progress, fileIndex, fileTotal, openPicker, capture, addUrl };
 }

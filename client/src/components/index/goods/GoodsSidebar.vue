@@ -118,6 +118,14 @@ useSortable(
     cursor: grab;
   }
 
+  /* 长按进入拖拽：明显的虚线框提示可拖动 */
+  :deep(.sortable-chosen) {
+    outline: 2px dashed var(--q-primary);
+    outline-offset: -2px;
+    background: #eef4ff;
+    cursor: grabbing;
+  }
+
   :deep(.sortable-ghost) {
     opacity: 0.4;
     outline: 2px dashed var(--q-primary);

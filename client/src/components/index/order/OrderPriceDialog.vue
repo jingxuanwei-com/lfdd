@@ -5,7 +5,7 @@
       <q-card-section class="row items-center justify-between">
         <span class="text-body2 text-weight-medium">批量修改</span>
         <div class="row items-center">
-          <!-- 管理员：小眼睛开关进价显示 -->
+          <!-- 管理员：小眼睛开关批发价显示 -->
           <q-btn
             v-if="isAdmin"
             flat
@@ -14,7 +14,7 @@
             size="sm"
             :icon="showCost ? 'visibility_off' : 'visibility'"
             color="grey-7"
-            aria-label="显示进价"
+            aria-label="显示批发价"
             @click="toggleCost"
           />
           <q-icon name="price_change" color="primary" />
@@ -40,7 +40,7 @@
                   现修改 ={{ fmtPrice(r.initial) }}
                 </span>
               </div>
-              <!-- 管理员：开启小眼睛后显示进价 -->
+              <!-- 管理员：开启小眼睛后显示批发价 -->
               <div v-if="isAdmin && showCost" class="text-caption text-grey-6">
                 {{ fmtPrice(goodsCost[r.goods_id] ?? 0) }}
               </div>
@@ -68,6 +68,14 @@
       </q-card-section>
 
       <q-card-actions align="right">
+        <q-btn
+          v-if="isAdmin"
+          flat
+          label="一键批发价"
+          color="orange"
+          icon="sell"
+          @click="applyWholesale"
+        />
         <q-btn
           flat
           label="全部重置"
@@ -133,6 +141,22 @@ function resetRow(r: PriceRow) {
 // 全部重置：所有行填回原价
 function resetAll() {
   for (const r of rows.value) r.val = fmtPrice(r.orig);
+}
+
+// 一键批发价：所有行单价直接填成该商品的批发价（批发价为 0 的商品保持原价）
+function applyWholesale() {
+  let hit = 0;
+  for (const r of rows.value) {
+    const cost = goodsCost.value[r.goods_id] ?? 0;
+    if (cost <= 0) continue;
+    r.val = fmtPrice(cost);
+    hit += 1;
+  }
+  if (hit === 0) {
+    $q.notify({ message: "这些商品还没有批发价", color: "orange" });
+    return;
+  }
+  $q.notify({ message: `已填充 ${hit} 项批发价，确认后点保存`, color: "grey-7" });
 }
 
 // 保存：只提交有变动的行（元 → 分），成功后刷新（合计/标记由后端算）

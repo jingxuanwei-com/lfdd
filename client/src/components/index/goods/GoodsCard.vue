@@ -1,5 +1,5 @@
 <template>
-  <div class="goods-card">
+  <div class="goods-card" :class="{ 'is-offline': g.status === 0 }">
     <div class="goods-img">
       <img
         v-if="g.image"
@@ -19,6 +19,8 @@
         @click="hasMedia(g) && emit('openViewer', g)"
       />
       <div v-if="g.stock === 0" class="sold-out">售罄</div>
+      <!-- 管理员打开「显示下架商品」后：下架商品灰显并标出状态 -->
+      <div v-if="g.status === 0" class="offline-tag">已下架</div>
       <!-- 管理模式：卡片左下角的编辑入口（仅管理员，管理窗打开商品编辑后出现） -->
       <q-btn
         v-if="editable"
@@ -38,7 +40,7 @@
     <div class="col">
       <div class="row items-start no-wrap goods-name-row">
         <div class="goods-name text-weight-medium col">{{ g.name }}</div>
-        <!-- 管理员：第一行小眼睛开启进价，点进价关闭并复现小眼睛 -->
+        <!-- 管理员：第一行小眼睛开启批发价，点批发价关闭并复现小眼睛 -->
         <div
           v-if="isAdmin"
           class="goods-cost-toggle"
@@ -174,6 +176,39 @@ function onQtyInput(g: GoodsItem, v: string | number) {
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
   font-size: 13px;
+}
+
+/* 已下架标记：贴在商品图右上角，不遮挡编辑按钮 */
+.offline-tag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* 下架商品整体淡化，便于和上架商品区分 */
+.goods-card.is-offline {
+  opacity: 0.62;
+}
+
+/* 长按进入拖拽：明显的虚线框，提示当前卡片可拖动 */
+.goods-card.sortable-chosen {
+  outline: 2px dashed var(--q-primary);
+  outline-offset: -2px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  cursor: grabbing;
+}
+
+/* 拖动中的落点占位 */
+.goods-card.sortable-ghost {
+  opacity: 0.35;
+  outline: 2px dashed var(--q-primary);
+  outline-offset: -2px;
 }
 
 .goods-name {

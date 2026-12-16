@@ -69,10 +69,11 @@ func (h *ApiGoodsHandler) Page(c *gin.Context) {
 }
 
 // All 全部上架商品（点单页按分类整组返回，前端无需分页；搜索也复用它一次性拉取）
-// query: menu_id（可选，0/不传 = 全部）
+// query: menu_id（可选，0/不传 = 全部）、all=1（管理员：含下架商品）
 func (h *ApiGoodsHandler) All(c *gin.Context) {
 	var req struct {
 		MenuID int64 `form:"menu_id"`
+		All    int   `form:"all"`
 	}
 	if err := c.ShouldBindQuery(&req); err != nil {
 		c.JSON(400, gin.H{
@@ -81,8 +82,11 @@ func (h *ApiGoodsHandler) All(c *gin.Context) {
 		return
 	}
 
+	// 含下架商品仅管理员可用（普通用户即使传 all=1 也只看上架）
+	withOffline := req.All == 1 && isAdminRequest(c)
+
 	// 协商缓存：商品数量 + 最近更新时间未变则回 304，浏览器直接复用本地副本
-	if etag, e := service.GetGoodsListVersion(service.GetGoodsListVersionInput{MenuID: req.MenuID}); e == nil {
+	if etag, e := service.GetGoodsListVersion(service.GetGoodsListVersionInput{MenuID: req.MenuID, All: withOffline}); e == nil {
 		c.Header("ETag", etag)
 		c.Header("Cache-Control", "no-cache")
 		if c.GetHeader("If-None-Match") == etag {
@@ -93,6 +97,7 @@ func (h *ApiGoodsHandler) All(c *gin.Context) {
 
 	out, err := service.GetGoodsAll(service.GetGoodsAllInput{
 		MenuID:   req.MenuID,
+		All:      withOffline,
 		WithCost: isAdminRequest(c),
 	})
 	if err != nil {

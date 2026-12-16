@@ -134,6 +134,7 @@ func GetGoodsPage(i GetGoodsPageInput) (o GetGoodsPageOutput, err error) {
 // ------------------------ GetGoodsAll 全部上架商品 ------------------------
 type GetGoodsAllInput struct {
 	MenuID   int64 `json:"-"` // 0 = 全部上架商品；>0 = 仅该菜单下
+	All      bool  `json:"-"` // true = 含下架商品（仅管理员）
 	WithCost bool  `json:"-"` // true = 返回进价（仅管理员）
 }
 type GetGoodsAllOutput struct {
@@ -143,7 +144,10 @@ type GetGoodsAllOutput struct {
 // GetGoodsAll 全部上架商品：供前端一次性拉取（点单页按分类整组加载、搜索本地过滤，数据量小，避免逐页拉取）
 func GetGoodsAll(i GetGoodsAllInput) (o GetGoodsAllOutput, err error) {
 	var goods []model.Goods
-	q := db.DB.Where("status = ?", 1)
+	q := db.DB.Model(&model.Goods{})
+	if !i.All {
+		q = q.Where("status = ?", 1)
+	}
 	if i.MenuID > 0 {
 		q = q.Where("menu_id = ?", i.MenuID)
 	}
@@ -159,6 +163,7 @@ func GetGoodsAll(i GetGoodsAllInput) (o GetGoodsAllOutput, err error) {
 
 type GetGoodsListVersionInput struct {
 	MenuID int64 // 0 = 全部上架商品
+	All    bool  // true = 含下架商品（与列表过滤一致，避免 ETag 命中旧缓存）
 }
 
 // GetGoodsListVersion 商品列表版本（数量 + 最近更新时间），用于 ETag 协商缓存：
@@ -169,7 +174,10 @@ func GetGoodsListVersion(i GetGoodsListVersionInput) (string, error) {
 		Cnt int64
 		Ts  sql.NullString
 	}
-	q := db.DB.Model(&model.Goods{}).Where("status = ?", 1)
+	q := db.DB.Model(&model.Goods{})
+	if !i.All {
+		q = q.Where("status = ?", 1)
+	}
 	if i.MenuID > 0 {
 		q = q.Where("menu_id = ?", i.MenuID)
 	}

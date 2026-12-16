@@ -34,7 +34,7 @@
         />
         <q-input
           v-model="form.costYuan"
-          label="进价（元）"
+          label="批发价（元）"
           type="number"
           step="0.01"
           min="0"
@@ -228,7 +228,7 @@ async function save() {
     return;
   }
   if (!Number.isFinite(cost) || cost < 0) {
-    $q.notify({ message: "进价无效", color: "negative" });
+    $q.notify({ message: "批发价无效", color: "negative" });
     return;
   }
   if (!Number.isInteger(stock)) {

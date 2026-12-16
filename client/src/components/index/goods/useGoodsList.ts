@@ -13,6 +13,29 @@ export const pagePos = {
   main: 0
 };
 
+// ================= 显示下架商品（管理员，本地持久化） =================
+const OFFLINE_KEY = "goods_show_offline";
+
+function readOffline(): boolean {
+  try {
+    return localStorage.getItem(OFFLINE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// 模块级开关：切页面/刷新后保持，不会自动关闭
+export const showOffline = ref(readOffline());
+
+export function setShowOffline(v: boolean) {
+  showOffline.value = v;
+  try {
+    localStorage.setItem(OFFLINE_KEY, v ? "1" : "0");
+  } catch {
+    // 隐私模式下写不了本地存储，仅当前会话生效
+  }
+}
+
 export function useGoodsList() {
   const $q = useQuasar();
 
@@ -46,7 +69,9 @@ export function useGoodsList() {
     if (allLoaded.value || searchLoading.value) return;
     searchLoading.value = true;
     try {
-      const data = await fetchJson("/api/goods/all");
+      const data = await fetchJson(
+        `/api/goods/all${showOffline.value ? "?all=1" : ""}`
+      );
       allGoods.value = Array.isArray(data.list) ? data.list : [];
       allLoaded.value = true;
     } catch (e) {
@@ -58,6 +83,13 @@ export function useGoodsList() {
       searchLoading.value = false;
     }
   }
+
+  // 切「显示下架商品」后：搜索缓存失效，当前列表按新口径重拉
+  watch(showOffline, () => {
+    allLoaded.value = false;
+    if (searchMode.value) void loadAllGoods();
+    else void loadGoods();
+  });
 
   // 输入关键词进入搜索态；清空后恢复当前分类的分页列表
   watch(searchText, async v => {
@@ -93,7 +125,7 @@ export function useGoodsList() {
 
     try {
       const data = await fetchJson(
-        `/api/goods/all?menu_id=${activeMenuId.value}`
+        `/api/goods/all?menu_id=${activeMenuId.value}${showOffline.value ? "&all=1" : ""}`
       );
       if (seq !== reqSeq) return; // 已有更新的请求，丢弃本次结果
 
@@ -188,6 +220,8 @@ export function useGoodsList() {
     searchLoading,
     searchMode,
     displayGoods,
+    showOffline,
+    setShowOffline,
     loadMenus,
     loadGoods,
     selectMenu,

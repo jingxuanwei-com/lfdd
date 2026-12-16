@@ -32,7 +32,7 @@
           to="/order"
           name="order"
           icon="receipt_long"
-          label="确认"
+          label="备注"
         />
         <!-- 管理入口：App 未登录也保留（原生端无法手动输 URL）；浏览器仅登录后显示，游客仍可直接访问 #/admin -->
         <q-route-tab

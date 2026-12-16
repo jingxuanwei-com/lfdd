@@ -18,7 +18,13 @@
         v-model="sortMode"
         icon="swap_vert"
         label="顺序调整"
-        hint="拖动商品与左侧分类调整顺序"
+        hint="长按后拖动，拖到顶部/底部自动滚动"
+      />
+      <goods-manage-switch-row
+        v-model="showOfflineModel"
+        icon="visibility_off"
+        label="显示下架商品"
+        hint="列表包含已下架商品（灰色标记），开关会本地保存"
       />
 
       <q-separator />
@@ -70,12 +76,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import GoodsEditDialog from "@/components/admin/goods/GoodsEditDialog.vue";
 import { useAdminShared } from "@/components/admin/adminShared";
 import GoodsCategoryDialog from "./GoodsCategoryDialog.vue";
 import GoodsManageSwitchRow from "./GoodsManageSwitchRow.vue";
+import { showOffline, setShowOffline } from "./useGoodsList";
 import { useGoodsManage } from "./useGoodsManage";
 
 defineProps<{ activeMenuId: string }>();
@@ -89,6 +96,12 @@ const {
   registerDialogs
 } = useGoodsManage();
 const { loadMenus } = useAdminShared();
+
+// 显示下架商品：本地持久化开关（切页/刷新保持），列表口径由 useGoodsList 监听
+const showOfflineModel = computed({
+  get: () => showOffline.value,
+  set: v => setShowOffline(v)
+});
 
 const goodsDlg = ref<InstanceType<typeof GoodsEditDialog> | null>(null);
 const categoryDlg = ref<InstanceType<typeof GoodsCategoryDialog> | null>(null);

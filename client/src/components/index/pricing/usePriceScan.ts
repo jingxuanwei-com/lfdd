@@ -3,6 +3,7 @@ import { computed, inject, provide, ref, type InjectionKey } from "vue";
 import { useQuasar } from "quasar";
 import { api, describeError } from "@/components/admin/adminShared";
 import { fileToJpegDataUrl } from "@/utils/imageCompress";
+import { postJsonWithProgress, type UploadProgress } from "@/utils/xhrUpload";
 
 export interface PriceItem {
   id: string;
@@ -31,6 +32,8 @@ function createPriceScan() {
   const $q = useQuasar();
 
   const scanning = ref(false);
+  // 照片上传进度（上传完后仍在等 AI 识别，percent=100）
+  const uploadProgress = ref<UploadProgress | null>(null);
   const errorMsg = ref("");
   const scanned = ref(false);
   const items = ref<PriceItem[]>([]);
@@ -80,12 +83,18 @@ function createPriceScan() {
   async function scanFile(file: File) {
     scanning.value = true;
     errorMsg.value = "";
+    uploadProgress.value = { percent: 0, speed: 0, loaded: 0, total: 0 };
     try {
       const image = await fileToDataUrl(file);
-      const d = await api("/api/goods/price-scan", {
-        method: "POST",
-        body: { image }
-      });
+      const d = await postJsonWithProgress(
+        "/api/goods/price-scan",
+        { image },
+        {
+          onProgress: p => {
+            uploadProgress.value = p;
+          }
+        }
+      );
       items.value = (Array.isArray(d.items) ? d.items : []).map(
         (x: Omit<PriceItem, "saving" | "done">) => ({
           ...x,
@@ -109,6 +118,7 @@ function createPriceScan() {
       $q.notify({ message: errorMsg.value, color: "negative" });
     } finally {
       scanning.value = false;
+      uploadProgress.value = null;
     }
   }
 
@@ -179,6 +189,7 @@ function createPriceScan() {
 
   return {
     scanning,
+    uploadProgress,
     errorMsg,
     scanned,
     items,
