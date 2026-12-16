@@ -45,13 +45,59 @@ type AiFunctionSetting struct {
 	ReasoningEffort string `json:"reasoning_effort"`
 }
 
-// DefaultPriceScanPrompt 智能改价的默认系统提示词
-const DefaultPriceScanPrompt = "你是商品价目表识别助手。照片里是商品的价目表或价格标签，" +
-	"请识别出每个商品的名称与价格（单位：元），并把它们匹配到给定商品列表中最可能的商品" +
-	"（名称、别名、规格都可参考，允许模糊匹配）。" +
-	"只输出一个 JSON 对象：{\"items\":[{\"id\":\"商品id\",\"name\":\"照片中的商品名称\",\"price\":12.5}]}；" +
-	"照片里有、但商品列表里匹配不到的商品，id 输出空字符串；price 必须是数字（元）。" +
-	"不要输出任何解释、代码块标记或其他文字。"
+// DefaultPriceScanPrompt 智能改价的默认系统提示词（重新设计版）
+// 设计取舍：
+//   1. 分成「输入 / 匹配 / 数值 / 规格 / 输出」五段，规则可逐条核对，便于后续微调；
+//   2. 明确单价↔箱价的换算口径，避免把「每个 0.5 元」写成整箱价；
+//   3. 明确原价/划线价/促销价的取值优先级；
+//   4. 强调「不确定就省略、禁止用 0 占位」，减少编造；
+//   5. 给出输出样例与输出前自检清单，降低模型跑格式的概率。
+const DefaultPriceScanPrompt = `你是商品价目表识别助手，负责把照片里的商品信息与系统商品列表对齐，供门店批量改价使用。
+
+【输入】
+- 「商品列表」每行包含：id、名称、别名、以及本次需要识别的当前值（现价 / 当前批发价 / 当前规格）。
+- 照片：打印或手写的价目表、价格标签，可能倾斜、反光、字迹潦草，也可能一页多列。
+
+【匹配规则】
+1. 名称模糊匹配；别名（逗号分隔的多个叫法）视为同一商品；同名商品用规格区分。
+2. 每个照片条目只匹配一个商品，取最可能的一项；id 必须来自商品列表，禁止编造或臆测编号。
+3. 同一商品只输出一次；照片中重复出现时合并为一条，取字迹最清晰的那处数值。
+4. 确实匹配不到的商品：id 输出空字符串 ""，其余识别到的字段照常输出，供人工处理。
+
+【数值规则】
+1. 价格单位统一为「元」，只输出数字，最多两位小数；去掉 ¥、元、千分位逗号等符号。
+2. 售价 / 批发价必须与商品列表同一口径（整件 / 整箱）：照片给的是单个单价时，按规格换算
+   （例：规格 18个/箱，单价 0.5 元 → 输出 9.00）。
+3. 同时出现原价、划线价、促销价、会员价时，取实际成交价（促销价 / 现价），忽略划线原价。
+4. 只识别本次要求的字段；识别不到或无法确定的字段直接省略，禁止猜测，也禁止用 0 占位。
+
+【规格规则】
+- 按照片原样输出（如「18个/箱」），只去掉多余空格；不要改写、不要补单位。
+
+【输出】
+只输出一个 JSON 对象，不要代码块标记、不要解释、不要任何多余文字：
+{"items":[{"id":"12","name":"彩菊","price":8.5},{"id":"","name":"未录入的新品","cost":6}]}
+- name 写照片上的原始名称。
+- 没有任何可用条目时输出 {"items":[]}。
+- 输出前自检：id 是否都来自商品列表、是否重复、是否只包含要求的字段、是否为合法 JSON。`
+
+// aiPromptVersion 提示词版本：升级后首次读取时把智能改价提示词替换为新版设计，
+// 避免旧的（用户手动改过的）提示词继续影响识别效果
+const (
+	CfgAiPromptVersion = "ai_prompt_version"
+	aiPromptVersion    = "2"
+)
+
+// migrateAiPrompts 一次性把指定功能的提示词升级为当前版本设计，返回是否有改动
+func migrateAiPrompts(funcs map[string]AiFunctionSetting) bool {
+	if getCfg(CfgAiPromptVersion, "") == aiPromptVersion {
+		return false
+	}
+	fn := funcs[AiFuncPriceScan]
+	fn.SystemPrompt = DefaultPriceScanPrompt
+	funcs[AiFuncPriceScan] = fn
+	return true
+}
 
 // DefaultOrderScanPrompt 拍照录单的默认系统提示词
 const DefaultOrderScanPrompt = "你是货单录入助手。照片里是手写的商品订单，通常包含商品名称与数量（没有数量按 1 计）。" +
@@ -142,6 +188,15 @@ func loadAiFunctions(models []AiModel) (out map[string]AiFunctionSetting, err er
 			out[key] = fn
 		}
 	}
+
+	// 提示词版本升级：首次读取时把智能改价提示词替换为新版设计
+	if db.DB != nil && migrateAiPrompts(out) {
+		if b, e := json.Marshal(out); e == nil {
+			if e2 := setCfg(CfgAiHubFunctions, string(b), "AI Hub 功能设置"); e2 == nil {
+				_ = setCfg(CfgAiPromptVersion, aiPromptVersion, "AI Hub 提示词版本")
+			}
+		}
+	}
 	return out, nil
 }
 
@@ -203,11 +258,13 @@ type GetAiHubInput struct{}
 type GetAiHubOutput struct {
 	Models    []AiModel                     `json:"models"`
 	Functions map[string]AiFunctionSetting  `json:"functions"`
+	// DefaultPrompts 各功能的内置默认提示词（前端「重置提示词」用）
+	DefaultPrompts map[string]string `json:"default_prompts"`
 	// MatchPromptPreview 点单匹配功能真实拼接后的提示词（商品列表取当前上架商品）
 	MatchPromptPreview string `json:"match_prompt_preview"`
 }
 
-// GetAiHub 读取 AI Hub 配置（含点单匹配的提示词预览）
+// GetAiHub 读取 AI Hub 配置（含默认提示词与点单匹配的提示词预览）
 func GetAiHub(i GetAiHubInput) (o GetAiHubOutput, err error) {
 	o.Models, err = loadAiModels()
 	if err != nil {
@@ -216,6 +273,11 @@ func GetAiHub(i GetAiHubInput) (o GetAiHubOutput, err error) {
 	o.Functions, err = loadAiFunctions(o.Models)
 	if err != nil {
 		return o, err
+	}
+	o.DefaultPrompts = map[string]string{
+		AiFuncMatch:     DefaultAiSystemPrompt,
+		AiFuncPriceScan: DefaultPriceScanPrompt,
+		AiFuncOrderScan: DefaultOrderScanPrompt,
 	}
 
 	list, _, e := buildMatchGoodsList()
@@ -227,6 +289,32 @@ func GetAiHub(i GetAiHubInput) (o GetAiHubOutput, err error) {
 	} else {
 		o.MatchPromptPreview = fmt.Sprintf("商品列表：\n%s\n用户点单：<用户输入的文字>", list)
 	}
+	return o, nil
+}
+
+type PreviewPricePromptInput struct {
+	Fields []string `json:"fields"` // price / cost / spec，空 = 仅价格
+}
+
+type PreviewPricePromptOutput struct {
+	Prompt string `json:"prompt"` // 智能改价实际发送给模型的 user 消息
+}
+
+// PreviewPricePrompt 按识别字段组合预览智能改价发给模型的 user 消息
+func PreviewPricePrompt(i PreviewPricePromptInput) (o PreviewPricePromptOutput, err error) {
+	fields := normalizeScanFields(i.Fields)
+	list, _, e := buildPriceGoodsList(fields)
+	if e != nil {
+		return o, e
+	}
+	if list == "" {
+		o.Prompt = "（暂无上架商品）"
+		return o, nil
+	}
+	o.Prompt = fmt.Sprintf(
+		"商品列表：\n%s\n本次需要识别并匹配的字段：%s。请按约定 JSON 格式输出。",
+		list, scanFieldsHint(fields),
+	)
 	return o, nil
 }
 

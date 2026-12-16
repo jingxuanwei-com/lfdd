@@ -8,13 +8,13 @@
       >
         {{ token.token }}
       </q-item-label>
-      <q-item-label caption>
-        有效期：{{ store.expireText(token) }}
+      <q-item-label caption class="row items-center">
+        <span>有效期：{{ store.expireText(token) }}</span>
+        <!-- 剩余时间徽标：剩 X 天 Y 小时 / 已过期，颜色随紧急程度变化 -->
         <q-badge
-          v-if="store.isExpired(token)"
-          color="grey-5"
           class="q-ml-xs"
-          label="已失效"
+          :color="store.remainColor(token)"
+          :label="store.remainText(token)"
         />
       </q-item-label>
     </q-item-section>

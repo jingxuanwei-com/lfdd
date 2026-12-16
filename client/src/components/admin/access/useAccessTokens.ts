@@ -45,6 +45,36 @@ function expireText(t: AccessTokenItem) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// 剩余时间（更容易看懂的写法）：剩 X 天 Y 小时 / 剩 X 小时 Y 分 / 剩 X 分钟 / 已过期
+function remainText(t: AccessTokenItem): string {
+  const diff = remainMs(t);
+  if (diff === null) return "永久有效";
+  if (diff <= 0) return "已过期";
+  const mins = Math.floor(diff / 60000);
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  if (days > 0) return `剩 ${days} 天 ${hours} 小时`;
+  if (hours > 0) return `剩 ${hours} 小时 ${mins % 60} 分`;
+  return `剩 ${Math.max(1, mins)} 分钟`;
+}
+
+// 剩余时间徽标颜色：已过期灰、3 天内橙、其余绿
+function remainColor(t: AccessTokenItem): string {
+  const diff = remainMs(t);
+  if (diff === null) return "primary";
+  if (diff <= 0) return "grey-5";
+  if (diff <= 3 * 24 * 3600 * 1000) return "orange";
+  return "green-7";
+}
+
+// 距过期的毫秒数；永久有效返回 null
+function remainMs(t: AccessTokenItem): number | null {
+  if (!t.expires_at) return null;
+  const end = new Date(t.expires_at).getTime();
+  if (Number.isNaN(end)) return null;
+  return end - Date.now();
+}
+
 function createAccessTokens() {
   const $q = useQuasar();
 
@@ -163,6 +193,8 @@ function createAccessTokens() {
     expiredCount,
     isExpired,
     expireText,
+    remainText,
+    remainColor,
     accessUrl,
     load,
     save,

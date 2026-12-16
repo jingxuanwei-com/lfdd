@@ -11,8 +11,9 @@
     <ai-function-card
       func-key="price_scan"
       title="智能改价（看图识价）"
-      hint="拍照识别价目表，与当前售价对比后逐条确认改价"
-      prompt-hint='要求模型只输出 JSON 对象 {"items":[{"id":"商品id","name":"名称","price":12.5}]}'
+      hint="拍照识别价目表，与当前售价对比后逐条编辑确认"
+      prompt-hint='要求模型只输出 JSON 对象 {"items":[{"id":"商品id","name":"名称","price":12.5,"cost":9.5,"spec":"18个/箱"}]}'
+      show-price-preview
     />
     <ai-function-card
       func-key="order_scan"

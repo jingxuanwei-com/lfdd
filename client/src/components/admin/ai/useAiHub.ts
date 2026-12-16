@@ -68,6 +68,8 @@ function createAiHub() {
     order_scan: emptyFunction()
   });
   const matchPreview = ref("");
+  // 各功能内置默认提示词（「重置提示词」用）
+  const defaultPrompts = ref<Record<string, string>>({});
   const saving = ref(false);
   const testingIdx = ref(-1);
   // 每个模型行的测试结果（按数组下标存，未保存的新模型也能测）
@@ -91,6 +93,7 @@ function createAiHub() {
         order_scan: { ...emptyFunction(), ...fns.order_scan }
       };
       matchPreview.value = d.match_prompt_preview ?? "";
+      defaultPrompts.value = d.default_prompts ?? {};
       testResults.value = {};
     } catch (e) {
       $q.notify({ message: describeError(e), color: "negative" });
@@ -178,6 +181,15 @@ function createAiHub() {
     }
   }
 
+  // 恢复某个功能的内置默认提示词（保存后生效）
+  function resetPrompt(key: AiFunctionKey) {
+    const def = defaultPrompts.value[key];
+    const fn = functions.value[key];
+    if (!def || !fn) return;
+    fn.system_prompt = def;
+    $q.notify({ message: "已恢复默认提示词，记得点「保存全部」", color: "grey-7" });
+  }
+
   onMounted(() => void load());
 
   return {
@@ -185,6 +197,7 @@ function createAiHub() {
     functions,
     modelOptions,
     matchPreview,
+    defaultPrompts,
     saving,
     testingIdx,
     testResults,
@@ -192,7 +205,8 @@ function createAiHub() {
     save,
     addModel,
     removeModel,
-    testModel
+    testModel,
+    resetPrompt
   };
 }
 

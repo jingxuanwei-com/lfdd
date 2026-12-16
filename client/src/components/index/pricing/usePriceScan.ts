@@ -1,28 +1,54 @@
-// 智能改价页面状态：拍照压缩 → 后端识图对比 → 逐条确认改价 / 未匹配项新增或附加
+// 智能改价页面状态：拍照压缩 → 后端识图（售价/批发价/规格可选）→ 逐条编辑保存
 import { computed, inject, provide, ref, type InjectionKey } from "vue";
 import { useQuasar } from "quasar";
 import { api, describeError } from "@/components/admin/adminShared";
+import { getToken } from "@/utils/guest";
 import { fileToJpegDataUrl } from "@/utils/imageCompress";
 import { postJsonWithProgress, type UploadProgress } from "@/utils/xhrUpload";
+
+// 可识别的字段：售价 / 批发价 / 规格
+export type ScanField = "price" | "cost" | "spec";
+
+export type ScanFields = Record<ScanField, boolean>;
 
 export interface PriceItem {
   id: string;
   photo_name: string; // 照片里识别到的名称
   goods_name: string; // 匹配到的商品名
   current_price: number; // 当前售价（分）
-  price: number; // 识别到的新价（分）
-  saving: boolean; // 正在提交改价
-  done: boolean; // 已改价
+  price?: number | null; // 识别到的售价（分），没识别为 null
+  current_cost: number; // 当前批发价（分）
+  cost?: number | null;
+  current_spec: string;
+  spec?: string | null;
+  saving: boolean; // 正在保存
 }
 
 export interface UnmatchedItem {
   key: string; // 前端列表 key
   name: string; // 照片里识别到的名称
-  price: number; // 识别到的价格（分）
+  price?: number | null;
+  cost?: number | null;
+  spec?: string | null;
+}
+
+// 该商品在已开启字段里有哪些和当前值不一致
+export function itemDiffs(item: PriceItem, fields: ScanFields): ScanField[] {
+  const out: ScanField[] = [];
+  if (fields.price && item.price != null && item.price !== item.current_price) {
+    out.push("price");
+  }
+  if (fields.cost && item.cost != null && item.cost !== item.current_cost) {
+    out.push("cost");
+  }
+  if (fields.spec && item.spec != null && item.spec !== item.current_spec) {
+    out.push("spec");
+  }
+  return out;
 }
 
 interface ScanDialogs {
-  openCreate: (name: string, priceCents: number) => void;
+  openCreate: (name: string, priceCents?: number) => void;
 }
 
 const scanMaxDim = 1600;
@@ -40,30 +66,32 @@ function createPriceScan() {
   const unmatched = ref<UnmatchedItem[]>([]);
   const attachTarget = ref<UnmatchedItem | null>(null);
   const dialogs = ref<ScanDialogs | null>(null);
+  // 正在编辑的商品（null = 编辑弹窗关闭）
+  const editing = ref<PriceItem | null>(null);
   // 正在「新建商品」的未匹配项 key（商品保存后从列表移除）
   const creatingKey = ref("");
 
+  // 识别字段开关：默认只识别售价，可另开批发价、规格
+  const fields = ref<ScanFields>({ price: true, cost: false, spec: false });
+
   const pendingCount = computed(
-    () => items.value.filter(i => !i.done).length
+    () => items.value.filter(i => itemDiffs(i, fields.value).length > 0).length
   );
-  const changedCount = computed(
-    () => items.value.filter(i => !i.done && i.price !== i.current_price).length
+  const sameCount = computed(
+    () => items.value.filter(i => itemDiffs(i, fields.value).length === 0).length
   );
-  const doneCount = computed(() => items.value.filter(i => i.done).length);
 
   function registerDialogs(d: ScanDialogs) {
     dialogs.value = d;
   }
 
-  // 客户端压缩：等比缩到最长边 ≤1600，JPEG 逐步降质到 ≤800KB，再转 data URL
-  function fileToDataUrl(file: File): Promise<string> {
-    return fileToJpegDataUrl(file, {
-      maxDim: scanMaxDim,
-      targetBytes: scanTargetBytes
-    });
+  function enabledFields(): ScanField[] {
+    return (Object.keys(fields.value) as ScanField[]).filter(
+      k => fields.value[k]
+    );
   }
 
-  // 拍照 / 相册选图
+  // 唤起拍照/相册，选到文件后走识别
   function pickImage(camera: boolean) {
     if (scanning.value) return;
     const input = document.createElement("input");
@@ -81,37 +109,42 @@ function createPriceScan() {
   }
 
   async function scanFile(file: File) {
+    const want = enabledFields();
+    if (want.length === 0) {
+      $q.notify({ message: "请至少开启一个识别字段", color: "orange" });
+      return;
+    }
     scanning.value = true;
     errorMsg.value = "";
     uploadProgress.value = { percent: 0, speed: 0, loaded: 0, total: 0 };
     try {
-      const image = await fileToDataUrl(file);
+      const image = await fileToJpegDataUrl(file, {
+        maxDim: scanMaxDim,
+        targetBytes: scanTargetBytes
+      });
       const d = await postJsonWithProgress(
         "/api/goods/price-scan",
-        { image },
+        { image, fields: want },
         {
+          // 必须带登录身份：否则会被访问限制拦截成伪装 404
+          token: getToken(),
           onProgress: p => {
             uploadProgress.value = p;
           }
         }
       );
       items.value = (Array.isArray(d.items) ? d.items : []).map(
-        (x: Omit<PriceItem, "saving" | "done">) => ({
-          ...x,
-          saving: false,
-          done: false
-        })
+        (x: Omit<PriceItem, "saving">) => ({ ...x, saving: false })
       );
       unmatched.value = (Array.isArray(d.unmatched) ? d.unmatched : []).map(
-        (x: { name: string; price: number }, i: number) => ({
-          key: `u${Date.now()}-${i}`,
-          name: x.name,
-          price: x.price
+        (x: Omit<UnmatchedItem, "key">, i: number) => ({
+          ...x,
+          key: `u${Date.now()}-${i}`
         })
       );
       scanned.value = true;
       if (items.value.length === 0 && unmatched.value.length === 0) {
-        $q.notify({ message: "照片里没有识别到商品价格", color: "orange" });
+        $q.notify({ message: "照片里没有识别到商品", color: "orange" });
       }
     } catch (e) {
       errorMsg.value = describeError(e);
@@ -122,18 +155,50 @@ function createPriceScan() {
     }
   }
 
-  // 确认单个商品改价
-  async function confirmItem(item: PriceItem) {
-    if (item.saving || item.done) return;
+  // ================= 逐条编辑 =================
+  function openEdit(item: PriceItem) {
+    editing.value = item;
+  }
+
+  function closeEdit() {
+    editing.value = null;
+  }
+
+  // 保存编辑：只提交本次开启且有值的字段，成功后把当前值更新为提交值（可继续编辑）
+  async function saveEdit(values: {
+    price?: number;
+    cost?: number;
+    spec?: string;
+  }) {
+    const item = editing.value;
+    if (!item || item.saving) return;
+    const body: Record<string, unknown> = { id: item.id };
+    if (values.price != null) body.price = values.price;
+    if (values.cost != null) body.cost = values.cost;
+    if (values.spec != null) body.spec = values.spec;
+    if (Object.keys(body).length === 1) {
+      $q.notify({ message: "没有需要保存的修改", color: "grey-7" });
+      return;
+    }
+
     item.saving = true;
     try {
-      await api("/api/goods/price", {
-        method: "POST",
-        body: { id: item.id, price: item.price }
-      });
-      item.done = true;
-      item.current_price = item.price;
-      $q.notify({ message: `「${item.goods_name}」已改价`, color: "positive" });
+      await api("/api/goods/patch", { method: "POST", body });
+      // 保存成功后：识别值即为当前值，行内显示「已一致」，仍可再次编辑
+      if (values.price != null) {
+        item.current_price = values.price;
+        item.price = values.price;
+      }
+      if (values.cost != null) {
+        item.current_cost = values.cost;
+        item.cost = values.cost;
+      }
+      if (values.spec != null) {
+        item.current_spec = values.spec;
+        item.spec = values.spec;
+      }
+      editing.value = null;
+      $q.notify({ message: `「${item.goods_name}」已保存`, color: "positive" });
     } catch (e) {
       $q.notify({ message: describeError(e), color: "negative" });
     } finally {
@@ -141,12 +206,7 @@ function createPriceScan() {
     }
   }
 
-  // 取消/忽略：不改价，仅从列表移除
-  function ignoreItem(item: PriceItem) {
-    items.value = items.value.filter(i => i !== item);
-  }
-
-  // 未匹配：附加到已有商品（把该商品价格改成识别到的价格）
+  // ================= 未匹配项：新建商品 / 附加到已有商品 =================
   function askAttach(item: UnmatchedItem) {
     attachTarget.value = item;
   }
@@ -158,15 +218,20 @@ function createPriceScan() {
   async function attachToGoods(goods: { id: string; name: string }) {
     const target = attachTarget.value;
     if (!target) return;
+    const body: Record<string, unknown> = { id: goods.id };
+    if (target.price != null) body.price = target.price;
+    if (target.cost != null) body.cost = target.cost;
+    if (target.spec != null) body.spec = target.spec;
+    if (Object.keys(body).length === 1) {
+      $q.notify({ message: "这一项没有可写入的字段", color: "orange" });
+      return;
+    }
     try {
-      await api("/api/goods/price", {
-        method: "POST",
-        body: { id: goods.id, price: target.price }
-      });
+      await api("/api/goods/patch", { method: "POST", body });
       unmatched.value = unmatched.value.filter(u => u !== target);
       attachTarget.value = null;
       $q.notify({
-        message: `已把「${target.name}」的价格附加到「${goods.name}」`,
+        message: `已把「${target.name}」的数据附加到「${goods.name}」`,
         color: "positive"
       });
     } catch (e) {
@@ -174,10 +239,10 @@ function createPriceScan() {
     }
   }
 
-  // 未匹配：新建商品（名称与识别价预填）
+  // 未匹配：新建商品（名称与识别到的售价预填）
   function createFromUnmatched(item: UnmatchedItem) {
     creatingKey.value = item.key;
-    dialogs.value?.openCreate(item.name, item.price);
+    dialogs.value?.openCreate(item.name, item.price ?? undefined);
   }
 
   // 商品新建成功后：移除对应的未匹配项
@@ -195,12 +260,14 @@ function createPriceScan() {
     items,
     unmatched,
     attachTarget,
+    editing,
+    fields,
     pendingCount,
-    changedCount,
-    doneCount,
+    sameCount,
     pickImage,
-    confirmItem,
-    ignoreItem,
+    openEdit,
+    closeEdit,
+    saveEdit,
     askAttach,
     closeAttach,
     attachToGoods,

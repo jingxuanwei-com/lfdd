@@ -1,6 +1,7 @@
 // 拍照录单：手写货单照片 → 后端视觉模型识别商品与数量 → 直接加入购物车
 import { ref } from "vue";
 import { changeQty } from "./cart";
+import { getToken } from "./guest";
 import { fileToJpegDataUrl } from "./imageCompress";
 import { postJsonWithProgress, type UploadProgress } from "./xhrUpload";
 import type { AiMatchedGoods } from "./aiOrder";
@@ -41,6 +42,8 @@ export async function scanOrderImage(file: File): Promise<number> {
       "/api/goods/order-scan",
       { image },
       {
+        // 必须带身份（登录/游客令牌）：否则会被访问限制拦截成伪装 404
+        token: getToken(),
         onProgress: p => {
           orderScanProgress.value = p;
         }

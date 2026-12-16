@@ -11,6 +11,7 @@
 
     <div class="pricing-body column q-gutter-md">
       <price-scan-actions class="scan-card" />
+      <price-scan-options />
       <price-scan-summary />
       <price-change-list />
       <price-unmatched-list />
@@ -24,6 +25,7 @@ import { useRouter } from "vue-router";
 import PriceChangeList from "@/components/index/pricing/PriceChangeList.vue";
 import PriceDialogs from "@/components/index/pricing/PriceDialogs.vue";
 import PriceScanActions from "@/components/index/pricing/PriceScanActions.vue";
+import PriceScanOptions from "@/components/index/pricing/PriceScanOptions.vue";
 import PriceScanSummary from "@/components/index/pricing/PriceScanSummary.vue";
 import PriceUnmatchedList from "@/components/index/pricing/PriceUnmatchedList.vue";
 import { providePriceScan } from "@/components/index/pricing/usePriceScan";

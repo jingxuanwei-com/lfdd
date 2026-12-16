@@ -26,6 +26,18 @@
         label="系统提示词"
         :hint="promptHint"
       />
+      <div class="row justify-end">
+        <q-btn
+          flat
+          dense
+          no-caps
+          size="sm"
+          icon="restart_alt"
+          color="grey-8"
+          label="重置提示词"
+          @click="resetPrompt(funcKey)"
+        />
+      </div>
 
       <div class="row items-center q-gutter-sm">
         <q-toggle
@@ -60,12 +72,16 @@
           :input-style="{ fontFamily: 'monospace', fontSize: '13px' }"
         />
       </template>
+
+      <!-- 智能改价：按识别字段组合预览 user 消息 -->
+      <ai-price-prompt-preview v-if="showPricePreview" />
     </q-card-section>
   </q-card>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
+import AiPricePromptPreview from "./AiPricePromptPreview.vue";
 import { AI_EFFORT_OPTIONS, useAiHub, type AiFunctionKey } from "./useAiHub";
 
 const props = defineProps<{
@@ -74,9 +90,10 @@ const props = defineProps<{
   hint: string;
   promptHint: string;
   showPreview?: boolean;
+  showPricePreview?: boolean;
 }>();
 
-const { functions, modelOptions, matchPreview } = useAiHub();
+const { functions, modelOptions, matchPreview, resetPrompt } = useAiHub();
 
 // 直接绑定 store 里的功能设置对象（保存时统一提交）
 const setting = computed(() => functions.value[props.funcKey]!);

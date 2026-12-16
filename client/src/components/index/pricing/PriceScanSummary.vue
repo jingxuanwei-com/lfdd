@@ -3,7 +3,7 @@
   <div class="scan-summary">
     <div v-if="scanning" class="row items-center text-grey-7 q-gutter-sm">
       <q-spinner size="18px" color="primary" />
-      <span class="text-caption">AI 正在识别照片中的商品与价格…</span>
+      <span class="text-caption">AI 正在识别照片中的商品…</span>
     </div>
 
     <div v-else-if="errorMsg" class="text-caption text-negative">
@@ -12,9 +12,9 @@
 
     <div v-else-if="scanned" class="row items-center q-gutter-md text-caption">
       <span>识别到 <b>{{ items.length }}</b> 个商品</span>
-      <span class="text-negative">待改价 <b>{{ changedCount }}</b></span>
-      <span class="text-grey-7">已改 <b>{{ doneCount }}</b></span>
-      <span v-if="unmatched.length" class="text-orange"
+      <span class="text-orange">待修改 <b>{{ pendingCount }}</b></span>
+      <span class="text-grey-7">已一致 <b>{{ sameCount }}</b></span>
+      <span v-if="unmatched.length" class="text-negative"
         >未匹配 <b>{{ unmatched.length }}</b></span
       >
     </div>
@@ -34,7 +34,7 @@ const {
   scanned,
   items,
   unmatched,
-  changedCount,
-  doneCount
+  pendingCount,
+  sameCount
 } = usePriceScan();
 </script>

@@ -4,7 +4,11 @@
     <div class="row items-center no-wrap">
       <div class="col">
         <div class="unmatched-name">{{ item.name }}</div>
-        <div class="text-caption text-grey-7">识别价 ¥{{ fmtPrice(item.price) }}</div>
+        <div class="text-caption text-grey-7">
+          <span v-if="item.price != null">售价 ¥{{ fmtPrice(item.price) }} </span>
+          <span v-if="item.cost != null">批发价 ¥{{ fmtPrice(item.cost) }} </span>
+          <span v-if="item.spec">规格 {{ item.spec }}</span>
+        </div>
       </div>
     </div>
     <div class="row q-gutter-xs q-mt-xs">

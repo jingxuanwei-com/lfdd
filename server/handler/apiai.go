@@ -44,8 +44,29 @@ func (h *ApiAiHandler) SaveHub(c *gin.Context) {
 	})
 }
 
+// PricePreview 预览智能改价在不同识别字段组合下发给模型的 user 消息
+// body: {"fields":["price","cost"]} → {"prompt":"商品列表：…"}
+func (h *ApiAiHandler) PricePreview(c *gin.Context) {
+	var req service.PreviewPricePromptInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{
+			"message": "请求参数错误",
+		})
+		return
+	}
+
+	out, err := service.PreviewPricePrompt(req)
+	if err != nil {
+		c.JSON(400, gin.H{
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, out)
+}
+
 // TestModel 测试模型连通性（可传已填未存的值；空字段回退已保存的第一个模型）
-// body: {"base_url":"...","api_key":"...","model":"..."} → {"reply":"ok"}
 func (h *ApiAiHandler) TestModel(c *gin.Context) {
 	var req service.TestAiModelInput
 	if err := c.ShouldBindJSON(&req); err != nil {

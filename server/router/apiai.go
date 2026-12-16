@@ -13,5 +13,6 @@ func apiAiRouter() {
 
 	group.GET("/hub", middleware.RoleGuard(), apiAiHandler.Hub)
 	group.POST("/hub/save", middleware.RoleGuard(), apiAiHandler.SaveHub)
+	group.POST("/price-preview", middleware.RoleGuard(), apiAiHandler.PricePreview)
 	group.POST("/model/test", middleware.RoleGuard(), apiAiHandler.TestModel)
 }

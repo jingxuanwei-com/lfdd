@@ -222,10 +222,10 @@ func (h *ApiGoodsHandler) PriceScan(c *gin.Context) {
 	c.JSON(200, out)
 }
 
-// Price 只改售价（智能改价逐条确认）
-// body: {"id":"1","price":850}，price 单位：分
-func (h *ApiGoodsHandler) Price(c *gin.Context) {
-	var req service.UpdateGoodsPriceInput
+// Patch 只修改指定字段（智能改价逐条保存：售价/批发价/规格）
+// body: {"id":"1","price":850,"cost":600,"spec":"18个/箱"}，未传的字段不改
+func (h *ApiGoodsHandler) Patch(c *gin.Context) {
+	var req service.PatchGoodsInput
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(400, gin.H{
 			"message": "请求参数错误",
@@ -233,7 +233,7 @@ func (h *ApiGoodsHandler) Price(c *gin.Context) {
 		return
 	}
 
-	if _, err := service.UpdateGoodsPrice(req); err != nil {
+	if _, err := service.PatchGoods(req); err != nil {
 		c.JSON(400, gin.H{
 			"message": err.Error(),
 		})

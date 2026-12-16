@@ -9,7 +9,7 @@
         <div>
           <div class="text-subtitle1">附加到已有商品</div>
           <div v-if="attachTarget" class="text-caption text-grey-7">
-            「{{ attachTarget.name }}」识别价 ¥{{ fmtPrice(attachTarget.price) }}
+            「{{ attachTarget.name }}」<span v-if="attachTarget.price != null">售价 ¥{{ fmtPrice(attachTarget.price) }} </span><span v-if="attachTarget.cost != null">批发价 ¥{{ fmtPrice(attachTarget.cost) }} </span><span v-if="attachTarget.spec">规格 {{ attachTarget.spec }}</span>
           </div>
         </div>
         <q-btn flat round dense icon="close" @click="closeAttach" />
@@ -102,9 +102,14 @@ watch(attachTarget, target => {
 function choose(g: SimpleGoods) {
   const target = attachTarget.value;
   if (!target) return;
+  // 汇总识别到的字段，确认框里说清楚会覆盖什么
+  const parts: string[] = [];
+  if (target.price != null) parts.push(`售价 ¥${fmtPrice(target.price)}`);
+  if (target.cost != null) parts.push(`批发价 ¥${fmtPrice(target.cost)}`);
+  if (target.spec) parts.push(`规格 ${target.spec}`);
   $q.dialog({
-    title: "附加并改价",
-    message: `把「${target.name}」¥${fmtPrice(target.price)} 附加到「${g.name}」，并把「${g.name}」的价格改成 ¥${fmtPrice(target.price)}？`,
+    title: "附加并修改",
+    message: `把「${target.name}」的 ${parts.join("、")} 附加到「${g.name}」，并覆盖其对应字段？`,
     cancel: true
   }).onOk(() => void attachToGoods(g));
 }
