@@ -14,7 +14,11 @@
       />
 
       <!-- 右侧商品列表 -->
-      <div ref="mainRef" class="goods-main">
+      <div
+        ref="mainRef"
+        class="goods-main"
+        :class="{ 'with-cart-dock': cartCount > 0 }"
+      >
         <!-- 吸顶：本地模糊搜索 + AI 点单 -->
         <goods-topbar
           v-model:search-text="searchText"
@@ -212,6 +216,11 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   /* 顶部不留内边距：吸顶栏直接贴住滚动区顶部，避免滚动时上方露出内容 */
   padding: 0 12px 8px;
+}
+
+/* 购物车悬浮条出现时：底部多留一段空白，保证最后一个商品的加减按钮能滚到悬浮条上方 */
+.goods-main.with-cart-dock {
+  padding-bottom: 76px;
 }
 
 .search-hint {
