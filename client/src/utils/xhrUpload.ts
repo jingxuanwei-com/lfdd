@@ -1,4 +1,7 @@
 // 带进度的上传请求：图片上传统一走这里，供上传按钮/识图功能展示进度与速度
+import { apiPath } from "./api";
+import { getAccessToken } from "./access";
+
 export interface UploadProgress {
   percent: number; // 0-100
   speed: number; // 字节/秒
@@ -58,8 +61,12 @@ function sendWithProgress(
 ): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", url);
+    // XHR 不走 boot 里的 fetch 补丁，必须自己改写后端地址（App 内不同源）
+    xhr.open("POST", apiPath(url));
     if (opts.token) xhr.setRequestHeader("Authorization", `Bearer ${opts.token}`);
+    // 开启访问限制后服务端要求带访问令牌，否则会被拦成伪装 404
+    const access = getAccessToken();
+    if (access) xhr.setRequestHeader("X-Access-Token", access);
     if (contentType) xhr.setRequestHeader("Content-Type", contentType);
 
     let startTime = 0;
