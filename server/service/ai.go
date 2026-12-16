@@ -54,10 +54,6 @@ func MatchGoods(i MatchGoodsInput) (o MatchGoodsOutput, err error) {
 	if utf8.RuneCountInString(text) > matchTextMaxRunes {
 		return o, fmt.Errorf("点单内容不能超过 %d 个字", matchTextMaxRunes)
 	}
-	apiKey := getCfg(CfgAiAPIKey, "")
-	if apiKey == "" {
-		return o, errors.New("未配置大模型：请到管理页「AI 设置」填写 API Key")
-	}
 
 	// 1. 取上架商品列表作为提示词素材
 	list, byID, err := buildMatchGoodsList()
@@ -68,19 +64,15 @@ func MatchGoods(i MatchGoodsInput) (o MatchGoodsOutput, err error) {
 		return o, errors.New("暂无上架商品")
 	}
 
-	// 2. 调大模型（OpenAI 兼容 /chat/completions）：系统提示词 DB 优先，未配置用内置默认
-	system := getCfg(CfgAiSystemPrompt, DefaultAiSystemPrompt)
+	// 2. 按「AI Hub → 点单匹配」的模型/提示词/思考设置调用大模型
 	user := fmt.Sprintf("商品列表：\n%s\n用户点单：%s", list, text)
-
-	completion, err := chatCompletion(ChatCompletionInput{
-		APIKey: apiKey, System: system, User: user,
-	})
+	content, err := callAiFunction(AiFuncMatch, user, "")
 	if err != nil {
 		return o, err
 	}
 
 	// 3. 解析并校验匹配结果（只回传库里真实存在的上架商品）
-	parsed, err := parseMatchJSON(ParseMatchJSONInput{Content: completion.Content})
+	parsed, err := parseMatchJSON(ParseMatchJSONInput{Content: content})
 	if err != nil {
 		return o, errors.New("大模型返回格式异常，请重试")
 	}
@@ -148,40 +140,22 @@ func buildMatchGoodsList() (list string, byID map[int64]model.Goods, err error) 
 	return sb.String(), byID, nil
 }
 
-type ChatCompletionInput struct {
-	APIKey string `json:"api_key"` // 大模型 API Key
-	System string `json:"system"`  // system 提示词
-	User   string `json:"user"`    // user 消息内容
-}
-type ChatCompletionOutput struct {
-	Content string `json:"content"` // 首个 choice 的 content
-}
-
-// chatCompletion 调 OpenAI 兼容的 chat/completions（地址/模型走配置），返回首个 choice 的 content
-func chatCompletion(i ChatCompletionInput) (o ChatCompletionOutput, err error) {
-	ext, err := chatCompletionExt(ChatCompletionExtInput{
-		BaseURL: getCfg(CfgAiBaseURL, DefaultAiBaseURL),
-		Model:   getCfg(CfgAiModel, "deepseek-chat"),
-		APIKey:  i.APIKey,
-		System:  i.System,
-		User:    i.User,
-	})
-	o.Content = ext.Content
-	return o, err
-}
-
 type ChatCompletionExtInput struct {
-	BaseURL string `json:"base_url"` // 接口地址（不带 /chat/completions）
-	Model   string `json:"model"`
-	APIKey  string `json:"api_key"`
-	System  string `json:"system"`
-	User    string `json:"user"`
+	BaseURL         string `json:"base_url"` // 接口地址（不带 /chat/completions）
+	Model           string `json:"model"`
+	APIKey          string `json:"api_key"`
+	System          string `json:"system"`
+	User            string `json:"user"`
+	ImageDataURL    string `json:"image_data_url"`   // 非空 = 多模态：附图（data:image/...;base64,...）
+	Thinking        bool   `json:"thinking"`         // 思考模式：请求带 thinking.type=enabled/disabled
+	ReasoningEffort string `json:"reasoning_effort"` // 思考强度：low / medium / high
 }
 type ChatCompletionExtOutput struct {
 	Content string `json:"content"`
 }
 
-// chatCompletionExt 按显式地址/模型调 chat/completions（测试连接用已填未存的值）
+// chatCompletionExt 按显式地址/模型调 chat/completions（OpenAI 兼容）；
+// 附图时按多模态消息发送（text + image_url）
 func chatCompletionExt(i ChatCompletionExtInput) (o ChatCompletionExtOutput, err error) {
 	baseURL := i.BaseURL
 	if baseURL == "" {
@@ -192,25 +166,43 @@ func chatCompletionExt(i ChatCompletionExtInput) (o ChatCompletionExtOutput, err
 		model = "deepseek-chat"
 	}
 
+	// user 消息：纯文本或 [文本, 图片] 多模态
+	var userContent any = i.User
+	if i.ImageDataURL != "" {
+		userContent = []map[string]any{
+			{"type": "text", "text": i.User},
+			{"type": "image_url", "image_url": map[string]string{"url": i.ImageDataURL}},
+		}
+	}
+
 	reqBody := map[string]any{
 		"model":       model,
 		"temperature": 0,
-		"messages": []map[string]string{
+		"messages": []map[string]any{
 			{"role": "system", "content": i.System},
-			{"role": "user", "content": i.User},
+			{"role": "user", "content": userContent},
 		},
 	}
 	// 思考模式开关：thinking.type = enabled/disabled（OpenAI 兼容端点通用写法，
 	// 如 DeepSeek/豆包/通义等。不支持思考的模型/端点会忽略该字段）
 	thinkingType := "disabled"
-	if getCfg(CfgAiThinking, "0") == "1" {
+	if i.Thinking {
 		thinkingType = "enabled"
-		reqBody["reasoning_effort"] = getCfg(CfgAiReasoningEffort, "medium")
+		effort := i.ReasoningEffort
+		if effort == "" {
+			effort = "medium"
+		}
+		reqBody["reasoning_effort"] = effort
 	}
 	reqBody["thinking"] = map[string]string{"type": thinkingType}
 	body, _ := json.Marshal(reqBody)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	// 识图较慢：附图请求放宽到 90 秒，纯文本 30 秒
+	timeout := 30 * time.Second
+	if i.ImageDataURL != "" {
+		timeout = 90 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,

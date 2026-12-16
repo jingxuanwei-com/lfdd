@@ -9,9 +9,9 @@ import (
 type ApiAiHandler struct {
 }
 
-// Settings 读取 AI 配置（接口地址 / API Key / 模型 / 系统提示词）
-func (h *ApiAiHandler) Settings(c *gin.Context) {
-	out, err := service.GetAiSettings(service.GetAiSettingsInput{})
+// Hub 读取 AI Hub 配置（模型列表 + 功能设置 + 点单匹配提示词预览）
+func (h *ApiAiHandler) Hub(c *gin.Context) {
+	out, err := service.GetAiHub(service.GetAiHubInput{})
 	if err != nil {
 		c.JSON(500, gin.H{
 			"message": "服务器内部错误",
@@ -22,9 +22,9 @@ func (h *ApiAiHandler) Settings(c *gin.Context) {
 	c.JSON(200, out)
 }
 
-// Save 保存 AI 配置（写入 sys_config，立即生效）
-func (h *ApiAiHandler) Save(c *gin.Context) {
-	var req service.SaveAiSettingsInput
+// SaveHub 保存 AI Hub 配置（模型列表 + 功能设置，立即生效）
+func (h *ApiAiHandler) SaveHub(c *gin.Context) {
+	var req service.SaveAiHubInput
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(400, gin.H{
 			"message": "请求参数错误",
@@ -32,7 +32,7 @@ func (h *ApiAiHandler) Save(c *gin.Context) {
 		return
 	}
 
-	if _, err := service.SaveAiSettings(req); err != nil {
+	if _, err := service.SaveAiHub(req); err != nil {
 		c.JSON(400, gin.H{
 			"message": err.Error(),
 		})
@@ -44,10 +44,10 @@ func (h *ApiAiHandler) Save(c *gin.Context) {
 	})
 }
 
-// Test 测试大模型连通性（可传已填未存的值；空字段回退已保存配置）
+// TestModel 测试模型连通性（可传已填未存的值；空字段回退已保存的第一个模型）
 // body: {"base_url":"...","api_key":"...","model":"..."} → {"reply":"ok"}
-func (h *ApiAiHandler) Test(c *gin.Context) {
-	var req service.TestAiInput
+func (h *ApiAiHandler) TestModel(c *gin.Context) {
+	var req service.TestAiModelInput
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(400, gin.H{
 			"message": "请求参数错误",
@@ -55,7 +55,7 @@ func (h *ApiAiHandler) Test(c *gin.Context) {
 		return
 	}
 
-	out, err := service.TestAi(req)
+	out, err := service.TestAiModel(req)
 	if err != nil {
 		c.JSON(400, gin.H{
 			"message": err.Error(),

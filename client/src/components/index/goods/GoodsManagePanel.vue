@@ -22,9 +22,10 @@
       />
 
       <q-separator />
-      <div class="manage-actions row no-wrap q-gutter-sm">
+      <!-- 三个操作按钮等宽堆叠，左右边界与内容完全对齐 -->
+      <div class="manage-actions column q-gutter-sm">
         <q-btn
-          class="col"
+          class="full-width"
           outline
           color="primary"
           no-caps
@@ -35,7 +36,7 @@
           @click="goodsDlg?.open()"
         />
         <q-btn
-          class="col"
+          class="full-width"
           outline
           color="primary"
           no-caps
@@ -44,6 +45,17 @@
           icon="category"
           label="分类管理"
           @click="categoryDlg?.open()"
+        />
+        <q-btn
+          class="full-width"
+          outline
+          color="orange"
+          no-caps
+          dense
+          padding="4px 8px"
+          icon="photo_camera"
+          label="智能改价"
+          @click="goPricing"
         />
       </div>
     </q-card>
@@ -59,6 +71,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import GoodsEditDialog from "@/components/admin/goods/GoodsEditDialog.vue";
 import { useAdminShared } from "@/components/admin/adminShared";
 import GoodsCategoryDialog from "./GoodsCategoryDialog.vue";
@@ -95,6 +108,14 @@ watch(panelOpen, open => {
 // 商品或分类保存后：刷新点单页列表 + 管理弹窗内的分类下拉
 async function onChanged() {
   await Promise.all([refresh(), loadMenus()]);
+}
+
+// 智能改价：跳到独立页面（拍照识图 → 逐条确认改价）
+const router = useRouter();
+
+function goPricing() {
+  togglePanel();
+  void router.push("/pricing");
 }
 </script>
 

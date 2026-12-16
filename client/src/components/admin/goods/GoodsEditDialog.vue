@@ -125,7 +125,13 @@ type GoodsEditSource = {
   sort?: number;
 };
 
-function open(g?: GoodsEditSource) {
+// 新建时的预填值（智能改价里「新建商品」带识别到的名称与价格）
+interface GoodsPreset {
+  name?: string;
+  price?: number; // 分
+}
+
+function open(g?: GoodsEditSource, preset?: GoodsPreset) {
   if (menus.value.length === 0) {
     $q.notify({ message: "请先创建分类", color: "negative" });
     return;
@@ -164,6 +170,11 @@ function open(g?: GoodsEditSource) {
     form.media = [];
     form.statusOn = true;
     form.sort = 0;
+    // 预填：智能改价「新建商品」带照片识别到的名称与价格
+    if (preset?.name) form.name = preset.name;
+    if (typeof preset?.price === "number") {
+      form.priceYuan = (preset.price / 100).toFixed(2);
+    }
   }
   snapshot.value = JSON.stringify(form);
   show.value = true;

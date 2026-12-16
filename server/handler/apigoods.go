@@ -195,6 +195,51 @@ func (h *ApiGoodsHandler) Sort(c *gin.Context) {
 	})
 }
 
+// PriceScan 智能改价：拍照识图，返回照片中商品识别价与当前售价的对照（仅管理员）
+// body: {"image":"data:image/jpeg;base64,..."}
+func (h *ApiGoodsHandler) PriceScan(c *gin.Context) {
+	var req service.ScanPriceInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{
+			"message": "请求参数错误",
+		})
+		return
+	}
+
+	out, err := service.ScanPriceImage(req)
+	if err != nil {
+		c.JSON(400, gin.H{
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, out)
+}
+
+// Price 只改售价（智能改价逐条确认）
+// body: {"id":"1","price":850}，price 单位：分
+func (h *ApiGoodsHandler) Price(c *gin.Context) {
+	var req service.UpdateGoodsPriceInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{
+			"message": "请求参数错误",
+		})
+		return
+	}
+
+	if _, err := service.UpdateGoodsPrice(req); err != nil {
+		c.JSON(400, gin.H{
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(200, gin.H{
+		"message": "ok",
+	})
+}
+
 // Upload 商品媒体上传（multipart 字段名 file；图片 ≤20MB jpg/png/gif/webp，视频 ≤50MB mp4/mov/webm）
 // 图片由 Go 压缩为 WebP（≤1MB），视频原样保存；文件按内容 SHA-256 哈希命名存储（无后缀、同内容去重）
 // 数据库 goods.media 只存哈希，访问走 GET /api/upload/{hash}（类型按内容嗅探）

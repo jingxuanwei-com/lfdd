@@ -46,6 +46,7 @@ declare module 'vue-router/auto-routes' {
       | '//admin/users'
       | '//cart'
       | '//order'
+      | '//pricing'
     >,
     '//(index)': RouteRecordInfo<
       '//(index)',
@@ -122,6 +123,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '//pricing': RouteRecordInfo<
+      '//pricing',
+      '/pricing',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/[...path]': RouteRecordInfo<
       '/[...path]',
       '/:path(.*)',
@@ -162,6 +170,7 @@ declare module 'vue-router/auto-routes' {
         | '//admin/users'
         | '//cart'
         | '//order'
+        | '//pricing'
       views:
         | 'default'
       pathParamNames:
@@ -248,6 +257,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/index/order.vue': {
       routes:
         | '//order'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/pricing.vue': {
+      routes:
+        | '//pricing'
       views:
         | never
       pathParamNames:

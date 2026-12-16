@@ -1,14 +1,26 @@
 <template>
   <div class="column q-gutter-md">
-    <AiModelCard />
-    <AiPromptCard />
+    <ai-hub-models-card />
+    <ai-function-card
+      func-key="match"
+      title="AI 点单匹配"
+      hint="点单页「AI 添加」用自然语言点单时使用"
+      prompt-hint='要求模型只输出 JSON 数组 [{"id":"商品id","qty":数量}]'
+      show-preview
+    />
+    <ai-function-card
+      func-key="price_scan"
+      title="智能改价（看图识价）"
+      hint="拍照识别价目表，与当前售价对比后逐条确认改价"
+      prompt-hint='要求模型只输出 JSON 对象 {"items":[{"id":"商品id","name":"名称","price":12.5}]}'
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import AiModelCard from "./ai/AiModelCard.vue";
-import AiPromptCard from "./ai/AiPromptCard.vue";
-import { provideAiSettings } from "./ai/useAiSettings";
+import AiFunctionCard from "./ai/AiFunctionCard.vue";
+import AiHubModelsCard from "./ai/AiHubModelsCard.vue";
+import { provideAiHub } from "./ai/useAiHub";
 
-provideAiSettings();
+provideAiHub();
 </script>

@@ -22,6 +22,8 @@ func apiGoodsRouter() {
 	group.POST("/update", middleware.RoleGuard(), apiGoodsHandler.Update)
 	group.POST("/delete", middleware.RoleGuard(), apiGoodsHandler.Delete)
 	group.POST("/sort", middleware.RoleGuard(), apiGoodsHandler.Sort)
+	group.POST("/price-scan", middleware.RoleGuard(), apiGoodsHandler.PriceScan)
+	group.POST("/price", middleware.RoleGuard(), apiGoodsHandler.Price)
 	group.POST("/upload", middleware.RoleGuard(), apiGoodsHandler.Upload)
 	group.POST("/match", middleware.IdentityGuard(), apiGoodsHandler.Match)
 

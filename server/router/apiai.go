@@ -6,12 +6,12 @@ import (
 	"server/middleware"
 )
 
-// apiai AI 设置接口：读取/保存/测试连通性，仅管理员（RoleGuard）
+// apiai AI Hub 接口：读取/保存多模型配置与功能设置、测试模型连通性，仅管理员（RoleGuard）
 func apiAiRouter() {
 	apiAiHandler := &handler.ApiAiHandler{}
 	group := web.Engine.Group("/api/ai")
 
-	group.GET("/settings", middleware.RoleGuard(), apiAiHandler.Settings)
-	group.POST("/save", middleware.RoleGuard(), apiAiHandler.Save)
-	group.POST("/test", middleware.RoleGuard(), apiAiHandler.Test)
+	group.GET("/hub", middleware.RoleGuard(), apiAiHandler.Hub)
+	group.POST("/hub/save", middleware.RoleGuard(), apiAiHandler.SaveHub)
+	group.POST("/model/test", middleware.RoleGuard(), apiAiHandler.TestModel)
 }
