@@ -21,5 +21,6 @@ export interface GoodsItem {
   stock: number; // -1 = 不限库存，0 = 售罄
   image: string; // 第一张图片哈希（首页展示）
   media?: GoodsMedia[]; // 图片/视频列表
+  sort: number; // 顺序（数值越小越靠前）
   status: number;
 }

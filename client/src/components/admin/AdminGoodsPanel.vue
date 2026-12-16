@@ -3,7 +3,7 @@
     <GoodsFilterBar />
     <GoodsToolbar @create="editDlg?.open()" />
     <GoodsAdminList @edit="editDlg?.open($event)" />
-    <GoodsEditDialog ref="editDlg" />
+    <GoodsEditDialog ref="editDlg" @saved="load" />
   </div>
 </template>
 
@@ -15,7 +15,7 @@ import GoodsFilterBar from "./goods/GoodsFilterBar.vue";
 import GoodsToolbar from "./goods/GoodsToolbar.vue";
 import { provideGoodsAdmin } from "./goods/useGoodsAdmin";
 
-provideGoodsAdmin();
+const { load } = provideGoodsAdmin();
 
 const editDlg = ref<InstanceType<typeof GoodsEditDialog> | null>(null);
 </script>

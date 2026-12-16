@@ -8,7 +8,9 @@
         :active-menu-id="activeMenuId"
         :cart-count="cartCount"
         :menu-qty="menuQty"
+        :sort-mode="sortMode"
         @select="selectMenu"
+        @sort="sortMenus"
       />
 
       <!-- 右侧商品列表 -->
@@ -39,15 +41,16 @@
         </div>
 
         <template v-else>
-          <goods-card
-            v-for="(g, idx) in displayGoods"
-            :key="g.id"
-            :g="g"
-            :idx="idx"
+          <goods-list
+            :goods="displayGoods"
             :is-admin="isAdmin"
             :show-cost="showCost"
+            :edit-mode="editMode"
+            :sort-mode="sortMode && !searchMode"
             @open-viewer="openViewer"
             @toggle-cost="showCost = !showCost"
+            @edit="openGoods"
+            @sorted="sortGoods"
           />
         </template>
       </div>
@@ -57,6 +60,17 @@
     <div v-if="cartCount > 0" class="cart-dock">
       <goods-cart-dock />
     </div>
+
+    <!-- 管理模式：左下角入口 + 右下角悬浮管理窗（仅管理员） -->
+    <template v-if="isAdmin">
+      <div class="manage-fab-dock">
+        <goods-manage-fab :active="panelOpen" @click="togglePanel" />
+      </div>
+      <div class="manage-panel-dock">
+        <goods-manage-panel :active-menu-id="activeMenuId" />
+      </div>
+    </template>
+
     <!-- 商品图片/视频全屏预览 -->
     <goods-media-viewer ref="viewerRef" />
   </q-page>
@@ -68,10 +82,13 @@ import { hasToken } from "@/utils/guest";
 import { cartCount, menuQty } from "@/utils/cart";
 import GoodsSidebar from "@/components/index/goods/GoodsSidebar.vue";
 import GoodsTopbar from "@/components/index/goods/GoodsTopbar.vue";
-import GoodsCard from "@/components/index/goods/GoodsCard.vue";
+import GoodsList from "@/components/index/goods/GoodsList.vue";
 import GoodsCartDock from "@/components/index/goods/GoodsCartDock.vue";
 import GoodsMediaViewer from "@/components/index/goods/GoodsMediaViewer.vue";
+import GoodsManageFab from "@/components/index/goods/GoodsManageFab.vue";
+import GoodsManagePanel from "@/components/index/goods/GoodsManagePanel.vue";
 import { pagePos, useGoodsList } from "@/components/index/goods/useGoodsList";
+import { provideGoodsManage } from "@/components/index/goods/useGoodsManage";
 import { fetchJson } from "@/components/index/goods/goodsUtils";
 import type { GoodsItem } from "@/components/index/goods/goodsTypes";
 
@@ -87,8 +104,15 @@ const {
   displayGoods,
   loadMenus,
   loadGoods,
-  selectMenu
+  selectMenu,
+  sortGoods,
+  sortMenus,
+  refreshAll
 } = useGoodsList();
+
+// 管理模式（仅管理员）：入口开关、商品编辑按钮、顺序调整、增删弹窗入口
+const { panelOpen, editMode, sortMode, togglePanel, openGoods } =
+  provideGoodsManage(refreshAll);
 
 const sidebarRef = ref<InstanceType<typeof GoodsSidebar> | null>(null);
 const viewerRef = ref<InstanceType<typeof GoodsMediaViewer> | null>(null);
@@ -164,6 +188,21 @@ onBeforeUnmount(() => {
   /* 让开底部导航栏 */
   bottom: 72px;
   z-index: 1000;
+}
+
+/* 管理模式：入口固定在左下角，管理窗固定在右下角 */
+.manage-fab-dock {
+  position: fixed;
+  left: 12px;
+  bottom: 72px;
+  z-index: 1000;
+}
+
+.manage-panel-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 72px;
+  z-index: 1001;
 }
 
 /* 右侧商品区 */

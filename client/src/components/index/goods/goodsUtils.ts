@@ -27,8 +27,11 @@ export function hasMedia(g: GoodsItem): boolean {
   return goodsMediaOf(g).length > 0;
 }
 
-export async function fetchJson<T = any>(url: string): Promise<T> {
-  const res = await fetch(url);
+export async function fetchJson<T = any>(
+  url: string,
+  init?: RequestInit
+): Promise<T> {
+  const res = await fetch(url, init);
   if (!res.ok) {
     throw new Error(`请求失败（${res.status}）`);
   }

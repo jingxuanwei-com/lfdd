@@ -1,5 +1,5 @@
 <template>
-  <div ref="el" class="goods-sidebar">
+  <div ref="el" class="goods-sidebar" :class="{ 'is-sorting': sortMode }">
     <div
       class="sidebar-item"
       :class="{ active: activeMenuId === '0' }"
@@ -8,20 +8,23 @@
       全部
       <q-badge v-if="cartCount > 0" floating color="red" :label="cartCount" />
     </div>
-    <div
-      v-for="m in menus"
-      :key="m.id"
-      class="sidebar-item"
-      :class="{ active: activeMenuId === m.id }"
-      @click="emit('select', m.id)"
-    >
-      {{ m.name }}
-      <q-badge
-        v-if="menuQty(m.id) > 0"
-        floating
-        color="red"
-        :label="menuQty(m.id)"
-      />
+    <!-- 顺序调整：仅分类项可拖动（「全部」固定在顶部） -->
+    <div ref="listRef" class="sidebar-list">
+      <div
+        v-for="m in menus"
+        :key="m.id"
+        class="sidebar-item"
+        :class="{ active: activeMenuId === m.id }"
+        @click="emit('select', m.id)"
+      >
+        {{ m.name }}
+        <q-badge
+          v-if="menuQty(m.id) > 0"
+          floating
+          color="red"
+          :label="menuQty(m.id)"
+        />
+      </div>
     </div>
     <div
       v-if="menus.length === 0"
@@ -34,20 +37,39 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { useSortable } from "@/components/shared/useSortable";
 import type { SidebarMenu } from "./goodsTypes";
 
-defineProps<{
+const props = defineProps<{
   menus: SidebarMenu[];
   activeMenuId: string;
   cartCount: number;
   menuQty: (id: string) => number;
+  sortMode?: boolean;
 }>();
 
-const emit = defineEmits<{ select: [id: string] }>();
+const emit = defineEmits<{
+  select: [id: string];
+  sort: [ids: string[]];
+}>();
 
 // 滚动容器：父级用于保存 / 恢复滚动位置
 const el = ref<HTMLElement | null>(null);
+const listRef = ref<HTMLElement | null>(null);
 defineExpose({ el });
+
+// 顺序调整：拖动分类结束后回传分类 id 新顺序，由页面提交后端并刷新
+useSortable(
+  listRef,
+  () => !!props.sortMode,
+  (from, to) => {
+    const ids = props.menus.map(m => m.id);
+    const [moved] = ids.splice(from, 1);
+    if (!moved) return;
+    ids.splice(to, 0, moved);
+    emit("sort", ids);
+  }
+);
 </script>
 
 <style scoped lang="scss">
@@ -85,6 +107,21 @@ defineExpose({ el });
       border-radius: 0 3px 3px 0;
       background: $primary;
     }
+  }
+}
+
+/* 顺序调整：分类可拖动、禁止选中文字 */
+.goods-sidebar.is-sorting {
+  user-select: none;
+
+  .sidebar-list .sidebar-item {
+    cursor: grab;
+  }
+
+  :deep(.sortable-ghost) {
+    opacity: 0.4;
+    outline: 2px dashed var(--q-primary);
+    outline-offset: -2px;
   }
 }
 </style>

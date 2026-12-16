@@ -19,6 +19,21 @@
         @click="hasMedia(g) && emit('openViewer', g)"
       />
       <div v-if="g.stock === 0" class="sold-out">售罄</div>
+      <!-- 管理模式：卡片左下角的编辑入口（仅管理员，管理窗打开商品编辑后出现） -->
+      <q-btn
+        v-if="editable"
+        class="goods-edit-btn"
+        color="primary"
+        text-color="white"
+        icon="edit"
+        label="编辑"
+        unelevated
+        dense
+        no-caps
+        size="sm"
+        aria-label="编辑商品"
+        @click.stop="emit('edit', g)"
+      />
     </div>
     <div class="col">
       <div class="row items-start no-wrap goods-name-row">
@@ -81,11 +96,13 @@ defineProps<{
   idx: number;
   isAdmin: boolean;
   showCost: boolean;
+  editable?: boolean;
 }>();
 
 const emit = defineEmits<{
   openViewer: [g: GoodsItem];
   toggleCost: [];
+  edit: [g: GoodsItem];
 }>();
 
 // 数量输入框直接改数字：0/非法 → 移除该商品，超库存由 setQty 封顶
@@ -129,6 +146,23 @@ function onQtyInput(g: GoodsItem, v: string | number) {
 /* 点击商品图放大查看 */
 .goods-img-clickable {
   cursor: zoom-in;
+}
+
+/* 管理模式：卡片左下角编辑按钮（方形小按钮，浮在商品图上） */
+.goods-edit-btn {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  z-index: 2;
+  min-height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+
+  :deep(.q-icon) {
+    font-size: 13px;
+  }
 }
 
 .sold-out {

@@ -60,6 +60,15 @@
       </q-card-section>
 
       <q-card-actions align="right">
+        <q-btn
+          v-if="form.id"
+          flat
+          color="negative"
+          icon="delete"
+          label="删除"
+          class="q-mr-auto"
+          @click="remove"
+        />
         <q-btn flat label="取消" @click="requestClose" />
         <q-btn color="primary" label="保存" :loading="saving" @click="save" />
       </q-card-actions>
@@ -72,16 +81,16 @@ import { reactive, ref } from "vue";
 import { useQuasar } from "quasar";
 import { api, describeError, useAdminShared } from "../adminShared";
 import GoodsMediaEditor from "./GoodsMediaEditor.vue";
-import {
-  firstMediaImage,
-  type AdminGoods,
-  type GoodsMedia
-} from "./goodsAdminTypes";
-import { useGoodsAdmin } from "./useGoodsAdmin";
+import { firstMediaImage, type GoodsMedia } from "./goodsAdminTypes";
+
+// defaultMenuId：新建商品时默认选中的分类（点单页按当前分类带入，管理页不传）
+const props = defineProps<{ defaultMenuId?: string }>();
+
+// saved：保存成功后通知外部刷新列表（管理页 / 点单页各自刷新自己的数据）
+const emit = defineEmits<{ saved: [] }>();
 
 const $q = useQuasar();
 const { menus, filterMenu, menuOptions } = useAdminShared();
-const { load } = useGoodsAdmin();
 
 const show = ref(false);
 const saving = ref(false);
@@ -100,7 +109,23 @@ const form = reactive({
   sort: 0
 });
 
-function open(g?: AdminGoods) {
+// 可编辑商品来源：管理页（AdminGoods）与点单页（GoodsItem）都满足该结构
+type GoodsEditSource = {
+  id: string;
+  menu_id: string;
+  name: string;
+  alias?: string;
+  price: number;
+  cost?: number;
+  spec: string;
+  stock: number;
+  image: string;
+  media?: GoodsMedia[];
+  status: number;
+  sort?: number;
+};
+
+function open(g?: GoodsEditSource) {
   if (menus.value.length === 0) {
     $q.notify({ message: "请先创建分类", color: "negative" });
     return;
@@ -121,11 +146,15 @@ function open(g?: AdminGoods) {
           ? [{ hash: g.image, type: "image" }]
           : [];
     form.statusOn = g.status === 1;
-    form.sort = g.sort;
+    form.sort = g.sort ?? 0;
   } else {
     form.id = "";
+    const preferred =
+      props.defaultMenuId && props.defaultMenuId !== "0"
+        ? props.defaultMenuId
+        : filterMenu.value;
     form.menu_id =
-      filterMenu.value !== "0" ? filterMenu.value : menus.value[0]!.id;
+      preferred !== "0" ? preferred : menus.value[0]!.id;
     form.name = "";
     form.alias = "";
     form.priceYuan = "0";
@@ -221,12 +250,33 @@ async function save() {
     }
     $q.notify({ message: "保存成功", color: "positive" });
     show.value = false;
-    await load();
+    emit("saved");
   } catch (e) {
     $q.notify({ message: describeError(e), color: "negative" });
   } finally {
     saving.value = false;
   }
+}
+
+// 删除当前编辑的商品（点单页管理窗里也可直接删除）
+function remove() {
+  $q.dialog({
+    title: "删除商品",
+    message: `确定删除「${form.name}」？`,
+    cancel: true
+  }).onOk(async () => {
+    try {
+      await api("/api/goods/delete", {
+        method: "POST",
+        body: { id: form.id }
+      });
+      $q.notify({ message: "已删除", color: "positive" });
+      show.value = false;
+      emit("saved");
+    } catch (e) {
+      $q.notify({ message: describeError(e), color: "negative" });
+    }
+  });
 }
 
 defineExpose({ open });

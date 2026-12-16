@@ -121,6 +121,62 @@ export function useGoodsList() {
     if (mainRef.value) mainRef.value.scrollTop = 0;
   }
 
+  // ================= 管理模式：顺序调整与管理后刷新 =================
+  async function postJson(path: string, body: unknown) {
+    await fetchJson(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+
+  // 按 id 新顺序重排本地列表（拖拽后先本地生效，失败再回滚为服务端顺序）
+  function reorderById<T extends { id: string }>(list: T[], ids: string[]): T[] {
+    const map = new Map(list.map(x => [x.id, x]));
+    const next: T[] = [];
+    for (const id of ids) {
+      const item = map.get(id);
+      if (item) next.push(item);
+    }
+    // 兜底：未出现在 ids 里的项保持原顺序追加
+    for (const x of list) if (!ids.includes(x.id)) next.push(x);
+    return next;
+  }
+
+  // 商品拖拽排序：按当前列表顺序整组重写 sort
+  async function sortGoods(ids: string[]) {
+    if (!searchMode.value) goods.value = reorderById(goods.value, ids);
+    try {
+      await postJson("/api/goods/sort", { ids });
+    } catch (e) {
+      $q.notify({
+        message: `商品排序保存失败：${describeError(e)}`,
+        color: "negative"
+      });
+    }
+    await loadGoods();
+  }
+
+  // 分类拖拽排序：按侧边栏顺序整组重写 sort
+  async function sortMenus(ids: string[]) {
+    menus.value = reorderById(menus.value, ids);
+    try {
+      await postJson("/api/menu/sort", { ids });
+    } catch (e) {
+      $q.notify({
+        message: `分类排序保存失败：${describeError(e)}`,
+        color: "negative"
+      });
+    }
+    await loadMenus();
+  }
+
+  // 商品 / 分类在管理弹窗里增删改后刷新点单页（搜索缓存一并失效）
+  async function refreshAll() {
+    allLoaded.value = false;
+    await Promise.all([loadMenus(), loadGoods()]);
+  }
+
   return {
     menus,
     activeMenuId,
@@ -134,6 +190,9 @@ export function useGoodsList() {
     displayGoods,
     loadMenus,
     loadGoods,
-    selectMenu
+    selectMenu,
+    sortGoods,
+    sortMenus,
+    refreshAll
   };
 }
