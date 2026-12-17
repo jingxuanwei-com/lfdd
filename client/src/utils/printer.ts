@@ -351,7 +351,12 @@ export async function sppPrint(
 // ==================== 原生：BLE ====================
 interface BleCharacteristic {
   uuid: string;
-  properties: { write?: boolean; writeWithoutResponse?: boolean };
+  properties?: {
+    write?: boolean;
+    writeWithoutResponse?: boolean;
+    notify?: boolean;
+    indicate?: boolean;
+  };
 }
 interface BleService {
   uuid: string;
@@ -378,6 +383,16 @@ interface BleApi {
     characteristic: string;
     value: string;
   }): Promise<void>;
+  startNotifications(o: {
+    deviceId: string;
+    service: string;
+    characteristic: string;
+  }): Promise<unknown>;
+  stopNotifications(o: {
+    deviceId: string;
+    service: string;
+    characteristic: string;
+  }): Promise<unknown>;
   // 蓝牙搜索
   addListener(
     event: string,
@@ -1351,6 +1366,161 @@ export interface LabelStep {
   // 发送后等待并收集响应（毫秒）；不填则不收集
   waitMs?: number;
   ignoreError?: boolean;
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const h = hex.trim();
+  const n = Math.floor(h.length / 2);
+  const out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+  return out;
+}
+
+// 原生通知值统一转 hex（兼容 DataView / Uint8Array / 数组 / hex 或 base64 字符串）
+function notifValueToHex(v: any): string {
+  if (v == null) return "";
+  if (typeof v === "string") {
+    const s = v.trim();
+    if (!s) return "";
+    if (/^[0-9a-fA-F]+$/.test(s) && s.length % 2 === 0) return s.toLowerCase();
+    try {
+      const bin = atob(s);
+      let out = "";
+      for (let i = 0; i < bin.length; i++)
+        out += bin.charCodeAt(i).toString(16).padStart(2, "0");
+      return out;
+    } catch {
+      return "";
+    }
+  }
+  if (v instanceof ArrayBuffer) return toHex(new Uint8Array(v));
+  if (ArrayBuffer.isView(v))
+    return toHex(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+  if (Array.isArray(v)) return toHex(Uint8Array.from(v as number[]));
+  if (typeof v === "object" && v.data != null) return notifValueToHex(v.data);
+  return "";
+}
+
+// App 原生标签机会话：流程与 webLabelRun 一致，走 Capacitor BLE 插件
+export async function nativeLabelRun(
+  deviceId: string,
+  steps: LabelStep[]
+): Promise<string[][]> {
+  const api = bleApi();
+  await api.connect({ deviceId });
+  let sub: { remove(): Promise<void> } | null = null;
+  const notifyTargets: { service: string; characteristic: string }[] = [];
+  try {
+    let writeTarget: {
+      service: string;
+      characteristic: string;
+      useResponse: boolean;
+    } | null = null;
+    let services: BleService[] = [];
+    for (let i = 0; i < 6 && !writeTarget; i++) {
+      services = (await api.getServices({ deviceId })).services ?? [];
+      writeTarget = findLabelWritable(services);
+      if (!writeTarget) await new Promise(r => setTimeout(r, 300));
+    }
+    if (!writeTarget)
+      throw new Error("已连接但未找到可写特征，请确认这是汉印标签机");
+
+    const rx: string[] = [];
+    sub = await api.addListener("notification", (ev: any) => {
+      if (ev?.deviceId && ev.deviceId !== deviceId) return;
+      const hex = notifValueToHex(ev?.characteristic?.value ?? ev?.value);
+      if (hex) rx.push(hex);
+    });
+
+    // 订阅 FF00 服务下所有 notify 特征，接收参数读取响应
+    for (const svc of services) {
+      if (!/ff00/i.test(svc.uuid)) continue;
+      for (const c of svc.characteristics ?? []) {
+        const isNotify =
+          c.properties?.notify ||
+          c.properties?.indicate ||
+          /ff01|ff03/i.test(c.uuid);
+        if (!isNotify) continue;
+        try {
+          await api.startNotifications({
+            deviceId,
+            service: svc.uuid,
+            characteristic: c.uuid
+          });
+          notifyTargets.push({
+            service: svc.uuid,
+            characteristic: c.uuid
+          });
+        } catch {
+          // 个别特征订阅失败不影响其它
+        }
+      }
+    }
+
+    const write = async (b: Uint8Array) => {
+      const o = {
+        deviceId,
+        service: writeTarget!.service,
+        characteristic: writeTarget!.characteristic,
+        value: toHex(b)
+      };
+      if (writeTarget!.useResponse) await api.write(o);
+      else await api.writeWithoutResponse(o);
+    };
+    const sendBytes = async (bytes: number[]) => {
+      const b = new Uint8Array(bytes);
+      for (let i = 0; i < b.length; i += 200) {
+        await write(b.slice(i, i + 200));
+        await new Promise(r => setTimeout(r, 25));
+      }
+    };
+
+    // 握手（20 字节小包），等机型名（HM-T260LR = 484d2d...）响应回来再开始
+    const hb = hexToBytes(LABEL_HANDSHAKE_HEX);
+    for (let i = 0; i < hb.length; i += 20) {
+      await write(hb.slice(i, i + 20));
+      await new Promise(r => setTimeout(r, 30));
+    }
+    for (let i = 0; i < 40; i++) {
+      if (rx.some(h => h.includes("484d2d"))) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    await new Promise(r => setTimeout(r, 200));
+    rx.length = 0;
+
+    const results: string[][] = [];
+    for (const st of steps) {
+      const start = rx.length;
+      try {
+        await sendBytes(st.bytes);
+      } catch (e) {
+        if (!st.ignoreError) throw e;
+      }
+      if (st.waitMs) await new Promise(r => setTimeout(r, st.waitMs));
+      results.push(
+        rx
+          .slice(start)
+          .filter(s => s !== "0101" && !s.startsWith("484d2d543236304c52"))
+      );
+    }
+    await new Promise(r => setTimeout(r, 300));
+    return results;
+  } finally {
+    if (sub) await sub.remove().catch(() => undefined);
+    for (const t of notifyTargets) {
+      await api.stopNotifications({ deviceId, ...t }).catch(() => undefined);
+    }
+    await api.disconnect({ deviceId }).catch(() => undefined);
+    await new Promise(r => setTimeout(r, 400));
+  }
+}
+
+// 统一入口：App 原生走 Capacitor BLE，浏览器走 Web Bluetooth
+export function labelRun(
+  deviceId: string,
+  steps: LabelStep[]
+): Promise<string[][]> {
+  return isNative() ? nativeLabelRun(deviceId, steps) : webLabelRun(deviceId, steps);
 }
 
 // 打开标签机会话执行多步私有指令；返回每步收到的非 ACK 响应（hex 列表）

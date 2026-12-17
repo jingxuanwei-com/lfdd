@@ -23,8 +23,6 @@
       </div>
     </div>
 
-    <LabelSettingsPanel class="q-mt-md" />
-
     <PrinterFormDialog ref="formDlg" />
   </div>
 </template>
@@ -32,7 +30,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import BleScanList from "./printers/BleScanList.vue";
-import LabelSettingsPanel from "./printers/LabelSettingsPanel.vue";
 import PrinterFormDialog from "./printers/PrinterFormDialog.vue";
 import PrinterStatusBanner from "./printers/PrinterStatusBanner.vue";
 import PrintersToolbar from "./printers/PrintersToolbar.vue";

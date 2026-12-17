@@ -1,6 +1,6 @@
 <template>
   <q-dialog v-model="show" persistent>
-    <q-card style="width: 320px; max-width: 95vw">
+    <q-card style="width: 400px; max-width: 95vw">
       <q-card-section class="text-subtitle1">
         {{ form.editing ? "编辑打印机" : "添加打印机" }}
       </q-card-section>
@@ -71,6 +71,18 @@
         <div class="text-caption text-grey-6">
           国产热敏机一般选 GBK；打印中文乱码时切换另一种再试
         </div>
+        <!-- 已添加的标签机：高级设置（参数读写/自检页/纸张学习/恢复出厂） -->
+        <q-expansion-item
+          v-if="form.editing && form.kind === 'label'"
+          dense
+          dense-toggle
+          icon="tune"
+          label="高级设置"
+          header-class="text-body2"
+          class="q-mt-sm"
+        >
+          <LabelSettingsPanel :printer="editingPrinter" />
+        </q-expansion-item>
       </q-card-section>
       <q-card-actions align="right">
         <q-btn flat label="取消" v-close-popup />
@@ -81,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useQuasar } from "quasar";
 import type {
   BleScanDevice,
@@ -96,6 +108,7 @@ import {
   type PrinterTransport,
   type SavedPrinter
 } from "@/utils/printerStore";
+import LabelSettingsPanel from "./LabelSettingsPanel.vue";
 
 const encOptions = [
   { label: "GBK（推荐）", value: "gbk" },
@@ -126,6 +139,16 @@ const form = reactive({
   editing: false,
   key: "" // 编辑目标（不去重，按 key 操作）
 });
+
+const editingPrinter = computed<SavedPrinter>(() => ({
+  key: form.key,
+  id: form.id.trim(),
+  name: form.name.trim() || "标签打印机",
+  conn: form.conn,
+  transport: form.transport,
+  kind: form.kind,
+  encoding: form.encoding
+}));
 
 function reset() {
   form.editing = false;

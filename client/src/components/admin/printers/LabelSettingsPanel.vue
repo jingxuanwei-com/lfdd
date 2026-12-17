@@ -1,145 +1,125 @@
 <template>
-  <!-- 标签机设置管理（汉印 HM-T260LR 私有指令协议） -->
-  <q-card flat bordered>
-    <q-card-section class="q-pb-xs">
-      <div class="text-subtitle2">
-        标签机设置管理（HM-T260LR 私有指令）
-      </div>
-      <div class="text-caption text-grey-6">
-        读/写参数 = 1B 1C getkey / setkey；打印自检页 = 1B 1B 00；恢复出厂 = do
-        "factory_default"；纸张学习 = 1D 73 65 74 70 + 1D 73 65 74 4C
-      </div>
-    </q-card-section>
-    <q-card-section class="q-pt-none">
-      <div v-if="labelPrinters.length === 0" class="text-grey-6">
-        请先添加一台「标签打印机」设备
-      </div>
-      <template v-else>
-        <div class="row q-col-gutter-sm items-center q-mb-sm">
-          <q-select
-            v-model="labelPrinterId"
-            :options="labelPrinterOptions"
-            dense
-            outlined
-            emit-value
-            map-options
-            label="选择标签机"
-            class="col-12 col-sm-5"
-          />
-          <div class="col-12 col-sm-auto row q-gutter-xs">
-            <q-btn
-              color="primary"
-              dense
-              unelevated
-              icon="download"
-              label="读取参数"
-              :loading="labelBusy"
-              @click="labelReadParams"
-            />
-            <q-btn
-              outline
-              color="primary"
-              dense
-              icon="print"
-              label="打印自检页"
-              :disable="labelBusy"
-              @click="labelSelfTest"
-            />
-            <q-btn
-              outline
-              color="negative"
-              dense
-              icon="restore"
-              label="恢复出厂设置"
-              :disable="labelBusy"
-              @click="labelFactoryReset"
-            />
-          </div>
-        </div>
+  <!-- 标签机高级设置（汉印 HM-T260LR 私有指令协议） -->
+  <div class="q-gutter-y-xs">
+    <div class="row q-gutter-xs items-center">
+      <q-btn
+        color="primary"
+        dense
+        unelevated
+        size="sm"
+        icon="download"
+        label="读取参数"
+        :loading="labelBusy"
+        @click="labelReadParams"
+      />
+      <q-btn
+        outline
+        color="primary"
+        dense
+        size="sm"
+        icon="print"
+        label="打印自检页"
+        :disable="labelBusy"
+        @click="labelSelfTest"
+      />
+      <q-btn
+        outline
+        color="negative"
+        dense
+        size="sm"
+        icon="restore"
+        label="恢复出厂设置"
+        :disable="labelBusy"
+        @click="labelFactoryReset"
+      />
+    </div>
 
-        <!-- 纸张测试（纸张学习） -->
-        <div class="row q-gutter-xs items-center q-mb-xs">
-          <span class="text-caption" style="min-width: 130px"
-            >纸张测试（纸张学习）</span
-          >
-          <q-btn
-            v-for="o in LABEL_PAPER_LEARN_OPTIONS"
-            :key="o.raw"
-            dense
-            outline
-            size="sm"
-            color="primary"
-            :label="o.label"
-            :disable="labelBusy"
-            @click="labelPaperLearn(o)"
-          />
-        </div>
+    <!-- 纸张测试（纸张学习） -->
+    <div class="row q-gutter-xs items-center">
+      <span class="text-caption" style="min-width: 118px">纸张测试</span>
+      <q-btn
+        v-for="o in LABEL_PAPER_LEARN_OPTIONS"
+        :key="o.raw"
+        dense
+        outline
+        size="sm"
+        color="primary"
+        :label="o.label"
+        :disable="labelBusy"
+        @click="labelPaperLearn(o)"
+      />
+    </div>
 
-        <!-- 参数设置/显示 -->
-        <div
-          v-for="pd in LABEL_PARAMS"
-          :key="pd.key"
-          class="row q-gutter-xs items-center q-mb-xs"
-        >
-          <span class="text-caption" style="min-width: 130px">
-            {{ pd.name }}<template v-if="pd.unit">（{{ pd.unit }}）</template>
-          </span>
-          <template v-if="pd.readOnly">
-            <span class="text-body2">{{ labelRead[pd.key] ?? "—" }}</span>
-          </template>
-          <template v-else-if="pd.options">
-            <q-btn
-              v-for="o in pd.options"
-              :key="o.raw"
-              dense
-              outline
-              size="sm"
-              :color="labelRaw[pd.key] === o.raw ? 'primary' : 'grey-7'"
-              :label="o.label"
-              :disable="labelBusy"
-              @click="labelSetParam(pd, o.raw)"
-            />
-          </template>
-          <template v-else>
-            <q-input
-              v-model.number="labelInput[pd.key]"
-              type="number"
-              dense
-              outlined
-              style="width: 110px"
-            />
-            <q-btn
-              dense
-              unelevated
-              size="sm"
-              color="primary"
-              label="设置"
-              :disable="labelBusy"
-              @click="labelSetNumeric(pd)"
-            />
-          </template>
-          <span
-            v-if="!pd.options && labelRead[pd.key]"
-            class="text-caption text-grey-7"
-          >
-            当前：{{ labelRead[pd.key] }}
-          </span>
-        </div>
-
-        <div
-          v-if="labelResult"
-          class="text-caption bg-grey-1 q-pa-sm rounded"
-          style="white-space: pre-wrap; word-break: break-all"
-        >
-          {{ labelResult }}
-        </div>
+    <!-- 参数设置/显示 -->
+    <div
+      v-for="pd in LABEL_PARAMS"
+      :key="pd.key"
+      class="row q-gutter-xs items-center"
+    >
+      <span class="text-caption" style="min-width: 118px">
+        {{ pd.name }}<template v-if="pd.unit">（{{ pd.unit }}）</template>
+      </span>
+      <template v-if="pd.readOnly">
+        <span class="text-caption">{{ labelRead[pd.key] ?? "—" }}</span>
       </template>
-    </q-card-section>
-  </q-card>
+      <template v-else-if="pd.options">
+        <q-btn
+          v-for="o in pd.options"
+          :key="o.raw"
+          dense
+          outline
+          size="xs"
+          :color="labelRaw[pd.key] === o.raw ? 'primary' : 'grey-7'"
+          :label="o.label"
+          :disable="labelBusy"
+          @click="labelSetParam(pd, o.raw)"
+        />
+      </template>
+      <template v-else>
+        <q-input
+          v-model.number="labelInput[pd.key]"
+          type="number"
+          dense
+          outlined
+          style="width: 90px"
+        />
+        <q-btn
+          dense
+          unelevated
+          size="xs"
+          color="primary"
+          label="设置"
+          :disable="labelBusy"
+          @click="labelSetNumeric(pd)"
+        />
+        <span
+          v-if="labelRead[pd.key]"
+          class="text-caption text-grey-7"
+        >
+          当前：{{ labelRead[pd.key] }}
+        </span>
+      </template>
+    </div>
+
+    <div
+      v-if="labelMsg"
+      class="text-caption"
+      :class="labelMsgOk ? 'text-positive' : 'text-negative'"
+    >
+      {{ labelMsg }}
+    </div>
+    <div
+      v-if="labelResult"
+      class="text-caption bg-grey-1 q-pa-sm rounded"
+      style="white-space: pre-wrap; word-break: break-all"
+    >
+      {{ labelResult }}
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
+import { reactive, ref } from "vue";
 import { useQuasar } from "quasar";
 import {
   buildLabelFactoryReset,
@@ -149,40 +129,23 @@ import {
   buildLabelSaveZone,
   buildLabelSetParam,
   decodeLabelParamRaw,
-  isNative,
+  describeError,
   LABEL_CMD_PAPER_LEARN_START,
   LABEL_CMD_SELF_TEST,
   LABEL_PAPER_LEARN_OPTIONS,
   LABEL_PARAMS,
-  webLabelRun,
+  labelRun,
   type LabelParamDef,
   type LabelStep
 } from "@/utils/printer";
-import { printers } from "@/utils/printerStore";
-import { describeError } from "../adminShared";
-import { usePrinters } from "./usePrinters";
+import type { SavedPrinter } from "@/utils/printerStore";
+
+const props = defineProps<{ printer: SavedPrinter }>();
 
 const $q = useQuasar();
-const { status, statusOk } = usePrinters();
-
-const labelPrinters = computed(() =>
-  printers.value.filter(p => p.kind === "label")
-);
-const labelPrinterOptions = computed(() =>
-  labelPrinters.value.map(p => ({ label: `${p.name}（${p.id}）`, value: p.id }))
-);
-const labelPrinterId = ref("");
-watch(
-  labelPrinters,
-  list => {
-    if (!list.some(p => p.id === labelPrinterId.value)) {
-      labelPrinterId.value = list[0]?.id ?? "";
-    }
-  },
-  { immediate: true }
-);
-
 const labelBusy = ref(false);
+const labelMsg = ref("");
+const labelMsgOk = ref(false);
 const labelResult = ref("");
 const labelRead = reactive<Record<string, string>>({});
 const labelRaw = reactive<Record<string, number | undefined>>({});
@@ -204,27 +167,21 @@ async function runLabelSteps(
   steps: LabelStep[],
   desc: string
 ): Promise<string[][] | null> {
-  const id = labelPrinterId.value;
-  if (!id) {
-    statusOk.value = false;
-    status.value = "请先选择标签机";
-    return null;
-  }
-  if (isNative()) {
-    statusOk.value = false;
-    status.value = "该设置管理请在网页端使用（Web Bluetooth）";
+  if (props.printer.transport === "wifi") {
+    labelMsgOk.value = false;
+    labelMsg.value = "WiFi 打印即将支持，暂无法使用该设备";
     return null;
   }
   labelBusy.value = true;
   labelResult.value = "";
   try {
-    const res = await webLabelRun(id, steps);
-    statusOk.value = true;
-    status.value = desc;
+    const res = await labelRun(props.printer.id, steps);
+    labelMsgOk.value = true;
+    labelMsg.value = desc;
     return res;
   } catch (e) {
-    statusOk.value = false;
-    status.value = `操作失败：${describeError(e)}`;
+    labelMsgOk.value = false;
+    labelMsg.value = `操作失败：${describeError(e)}`;
     return null;
   } finally {
     labelBusy.value = false;
@@ -311,8 +268,8 @@ async function labelSetParam(pd: LabelParamDef, raw: number) {
 async function labelSetNumeric(pd: LabelParamDef) {
   const input = Number(labelInput[pd.key]);
   if (!Number.isFinite(input)) {
-    statusOk.value = false;
-    status.value = "请输入有效数字";
+    labelMsgOk.value = false;
+    labelMsg.value = "请输入有效数字";
     return;
   }
   const raw = pd.scale ? Math.round(input * pd.scale) : Math.round(input);
