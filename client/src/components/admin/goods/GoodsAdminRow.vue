@@ -39,6 +39,15 @@
           @update:model-value="(v: boolean) => toggleStatus(goods, v)"
         />
         <q-space />
+        <q-btn
+          dense
+          flat
+          round
+          icon="label"
+          color="deep-purple"
+          aria-label="打印价格标签"
+          @click="emit('printLabel', goods)"
+        />
         <q-btn dense flat round icon="edit" @click="emit('edit', goods)" />
         <q-btn
           dense
@@ -61,6 +70,7 @@ import { useGoodsAdmin } from "./useGoodsAdmin";
 defineProps<{ goods: AdminGoods; index: number }>();
 const emit = defineEmits<{
   edit: [goods: AdminGoods];
+  printLabel: [goods: AdminGoods];
   dragstart: [index: number];
   drop: [index: number];
   dragend: [];

@@ -2,14 +2,18 @@
 import { inject, onUnmounted, provide, ref, type InjectionKey } from "vue";
 import {
   bleInit,
+  bleLabelPrintTo,
   blePrintTo,
   bleScanStart,
+  buildEscRasterPayload,
   encodeText,
   isNative,
+  LABEL_ESC_PREFIX,
   sppDiscover,
   sppPrint,
   webBluetoothPick,
   webBluetoothPrintTo,
+  webLabelPrintTo,
   type BleScanDevice,
   type PrinterEncoding,
   type SppDevice
@@ -55,7 +59,7 @@ function createPrinters() {
   const sppDevices = ref<SppDevice[]>([]);
   let stopBle: (() => Promise<void>) | null = null;
 
-  // 测试打印：按设备连接方式与编码发测试小票（WiFi / 标签为占位项，暂不支持）
+  // 测试打印：小票机发测试小票，标签机走 ESC_POLI 协议打印测试标签
   async function testPrinter(p: SavedPrinter) {
     if (p.transport === "wifi") {
       statusOk.value = false;
@@ -63,9 +67,20 @@ function createPrinters() {
       return;
     }
     if (p.kind === "label") {
-      statusOk.value = false;
-      status.value =
-        "标签打印即将支持，暂无法测试；小票打印请把设备类型改为小票机";
+      // HM-T260 实测：ESC_POLI 打印语言（print_mode=5），SDK 按标签面积切片
+      const payload = buildEscRasterPayload({ text: `吉祥 ${p.name}` }, {}, true);
+      try {
+        const name = isNative()
+          ? await bleLabelPrintTo(p.id, payload, p.name, {
+              prefix: LABEL_ESC_PREFIX
+            })
+          : await webLabelPrintTo(p.id, payload, { prefix: LABEL_ESC_PREFIX });
+        statusOk.value = true;
+        status.value = `已发送至 ${name}，请查看标签机出纸`;
+      } catch (e) {
+        statusOk.value = false;
+        status.value = `测试失败：${describeError(e)}`;
+      }
       return;
     }
     try {

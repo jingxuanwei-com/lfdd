@@ -5,7 +5,7 @@
         {{ form.editing ? "编辑打印机" : "添加打印机" }}
       </q-card-section>
       <q-card-section class="column q-gutter-sm">
-        <!-- 设备类型：标签打印占位 -->
+        <!-- 设备类型：小票机 / 标签打印机 -->
         <q-select
           v-model="form.kind"
           :options="kindOptions"
@@ -103,7 +103,7 @@ const encOptions = [
 ];
 const kindOptions = [
   { label: "小票机", value: "receipt" },
-  { label: "标签打印机（即将支持）", value: "label" }
+  { label: "标签打印机", value: "label" }
 ];
 const transportOptions = [
   { label: "蓝牙", value: "bt" },

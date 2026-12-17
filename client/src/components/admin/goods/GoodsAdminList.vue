@@ -16,6 +16,7 @@
       :goods="g"
       :index="idx"
       @edit="emit('edit', $event)"
+      @print-label="emit('printLabel', $event)"
       @dragstart="onDragStart"
       @drop="onDrop"
       @dragend="endDrag"
@@ -29,7 +30,10 @@ import GoodsAdminRow from "./GoodsAdminRow.vue";
 import type { AdminGoods } from "./goodsAdminTypes";
 import { useGoodsAdmin } from "./useGoodsAdmin";
 
-const emit = defineEmits<{ edit: [goods: AdminGoods] }>();
+const emit = defineEmits<{
+  edit: [goods: AdminGoods];
+  printLabel: [goods: AdminGoods];
+}>();
 
 const { menus } = useAdminShared();
 const { list, loading, onDragStart, endDrag, onDrop } = useGoodsAdmin();
