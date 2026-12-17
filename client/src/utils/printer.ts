@@ -733,8 +733,8 @@ export function buildPriceLabelPayload(
     '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif';
   const PRICE_FONT =
     '"Bahnschrift", "DIN Alternate", "Arial Rounded MT Bold", "Segoe UI", "Microsoft YaHei", sans-serif';
-  // 商品名：按宽度自动缩小字号，仍放不下则折成多行
-  let nameFont = Math.min(Math.round(hPx * 0.24), 48);
+  // 商品名：靠上放置，按宽度自动缩小字号，仍放不下则折成多行
+  let nameFont = Math.min(Math.round(hPx * 0.22), 44);
   let nameLines: string[] = [];
   for (;;) {
     ctx.font = `700 ${nameFont}px ${NAME_FONT}`;
@@ -753,20 +753,31 @@ export function buildPriceLabelPayload(
     if (nameLines.length <= 2 || nameFont <= 12) break;
     nameFont -= 2;
   }
-  const priceFont = Math.min(Math.round(hPx * 0.32), 72);
   const nameLineH = Math.round(nameFont * 1.2);
-  const priceLineH = Math.round(priceFont * 1.2);
-  const totalH = nameLines.length * nameLineH + priceLineH;
-  let y = Math.max(4, Math.round((hPx - totalH) / 2));
-
+  let y = Math.max(6, Math.round(hPx * 0.06));
   ctx.font = `700 ${nameFont}px ${NAME_FONT}`;
   for (const ln of nameLines) {
     ctx.fillText(ln, wPx / 2, y + nameLineH / 2);
     y += nameLineH;
   }
-  // 价格：下一行居中（粗体数字字体）
+  // 价格：在商品名下方剩余区域内尽量放大并居中（粗体数字字体）
+  const priceAreaTop = y + Math.round(hPx * 0.03);
+  const priceAreaBottom = hPx - Math.max(4, Math.round(hPx * 0.05));
+  const availH = Math.max(16, priceAreaBottom - priceAreaTop);
+  let priceFont = Math.min(
+    Math.round(hPx * 0.42),
+    Math.floor(availH / 1.1),
+    120
+  );
+  priceFont = Math.max(priceFont, 14);
+  for (;;) {
+    ctx.font = `900 ${priceFont}px ${PRICE_FONT}`;
+    if (ctx.measureText(priceText).width <= maxW || priceFont <= 14) break;
+    priceFont -= 2;
+  }
+  const priceMidY = priceAreaTop + availH / 2;
   ctx.font = `900 ${priceFont}px ${PRICE_FONT}`;
-  ctx.fillText(priceText, wPx / 2, y + priceLineH / 2);
+  ctx.fillText(priceText, wPx / 2, priceMidY);
 
   // 转 1bpp 位图（黑=1，MSB 在前）
   const img = ctx.getImageData(0, 0, wPx, hPx).data;
