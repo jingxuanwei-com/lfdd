@@ -90,7 +90,7 @@ const props = defineProps<{ defaultMenuId?: string }>();
 const emit = defineEmits<{ saved: [] }>();
 
 const $q = useQuasar();
-const { menus, filterMenu, menuOptions } = useAdminShared();
+const { menus, filterMenu, menuOptions, loadMenus } = useAdminShared();
 
 const show = ref(false);
 const saving = ref(false);
@@ -131,7 +131,16 @@ interface GoodsPreset {
   price?: number; // 分
 }
 
-function open(g?: GoodsEditSource, preset?: GoodsPreset) {
+async function open(g?: GoodsEditSource, preset?: GoodsPreset) {
+  // 首次进入页面/重启后分类可能还没加载（分类只在打开管理面板时才拉取），
+  // 这里补拉一次，避免误报「请先创建分类」
+  if (menus.value.length === 0) {
+    try {
+      await loadMenus();
+    } catch {
+      // 拉取失败则按无分类处理
+    }
+  }
   if (menus.value.length === 0) {
     $q.notify({ message: "请先创建分类", color: "negative" });
     return;
